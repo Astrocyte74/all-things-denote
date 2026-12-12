@@ -95,7 +95,7 @@ export const scavengerPack: GamePack = {
     '“All things denote there is a God; yea, even the earth, and all things that are upon the face of it…”',
   blurb:
     'Explore the aisles together. Choose 15 ordinary finds and show what each one helps you understand about following Jesus Christ.',
-  discussionPrompt: 'Choose a store photo another team might find puzzling. Let someone guess why you took it, then point out the detail that connected it to the gospel for you.',
+  discussionPrompt: 'Show your most puzzling find. Give someone ten seconds to guess the clue. What could this everyday item remind you to do as a follower of Jesus?',
   statChips: [
     { emoji: '📸', label: '15 photos' },
     { emoji: '👥', label: '6 team paths' },

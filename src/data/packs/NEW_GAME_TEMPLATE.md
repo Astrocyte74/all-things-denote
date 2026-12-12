@@ -43,6 +43,7 @@ Short, permanent ID:
 Category:
 Title:
 Photo task:
+Optional hint for a stuck team:
 Gospel connection / discussion question:
 Optional supporting scripture reference:
 For scripture-first clues: reference, exact excerpt, collection, source URL
@@ -104,6 +105,7 @@ export const yourGamePack = defineThemePack({
           id: 'light',
           title: 'Something that lights the way',
           photoTarget: 'Find a light or something that helps you see where to go.',
+          photoHint: 'Try an arrow, a bright window or the edge of a path.',
           gospelConnection: 'How does this object help you think about guidance from Jesus Christ?',
           scripture: 'John 1:4–5',
         },
@@ -125,8 +127,11 @@ have some identical route orders.
 
 ### Scripture-first variation
 
-For an object hunt, `title` and `photoTarget` are the clue. `gospelConnection` and
-the optional `scripture` reference belong to the reveal/discussion content.
+For an object hunt, `title` and `photoTarget` are the clue. Give teams something
+specific to show in one picture and leave room for different answers. Use
+`photoHint` for an optional example or an alternative if the weather or location
+makes a clue tricky. Keep the discussion in `gospelConnection` and the optional
+`scripture` reference so teams see it after completing the clue.
 
 For a scripture-first hunt, use a challenge like this in `challenges`. Presence
 of `scriptureClue` selects the behavior; there is no separate `mode` field. This

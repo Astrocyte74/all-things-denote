@@ -34,11 +34,11 @@ export const scriptureFreezeFramesPack = defineThemePack({
     ],
   },
   library: { summary: 'Stage six scripture moments for the group to guess.', label: 'Photo charades', color: '#65C9B6', soft: '#E1F6F1' },
-  cluePrompt: 'Look through the camera together. Which detail gives the room a fair guess?',
-  discussionPrompt: 'Leaders, open Present in the event. For each photo, ask “Which story do you see? What gave you that idea?” Let the team name its story after the guesses and explain one choice it made. On one phone, take turns showing your photos from the gallery.',
+  cluePrompt: 'What detail will help the room guess your story?',
+  discussionPrompt: 'Show a scene from your gallery or have the leader open Present. Ask “Which story do you see? What gave it away?” Let the team name the story and tell what happened next.',
   rules: gameRules({
     title: 'Stage a freeze frame',
-    description: 'Privately pick a Bible or Book of Mormon story that fits the scene. Each prompt can fit many stories.\nPose, direct, take the photo, or arrange everyday objects as the cast. Include only people who want to be in the picture.\nGive the audience one visual clue. Keep names, written answers, and open scripture pages out of the shot until everyone has guessed.',
+    description: 'Secretly pick a Bible or Book of Mormon story. Try a different one each round.\nPose, direct or use objects as the cast. Only include willing teammates.\nKeep names and written answers out of the shot. Save the reveal until the room guesses.',
   }),
   groups: [
     {
@@ -46,33 +46,33 @@ export const scriptureFreezeFramesPack = defineThemePack({
       challenges: [
         {
           id: 'noticed', title: 'The moment someone noticed',
-          photoTarget: 'Choose a story where someone sees a need. Freeze just before they act. Let the direction of a gaze or the position of a prop show what caught their attention.',
+          photoTarget: 'Freeze the second someone spots a need, before they help. Put the person and what caught their eye in the same shot.',
           teamStoryIdeas: [
             'Pharaoh’s daughter opens a basket in the reeds and sees a crying baby (Exodus 2:5–6).',
             'Mary notices the wine has run out at a wedding (John 2:1–5).',
             'Jesus sees the crowd in tears as he prepares to leave (3 Nephi 17:5–7).',
           ],
-          gospelConnection: 'What did you notice first in the photo? After the guesses, ask the team what the person saw that others might have missed.',
+          gospelConnection: 'What caught this person’s attention? Where could we look for a similar need this week?',
         },
         {
           id: 'helper', title: 'An unexpected helper',
-          photoTarget: 'Stage the instant help arrives from a surprising direction. Put one clue in the frame about who the helper is.',
+          photoTarget: 'Show help arriving from someone surprising. Give the helper one prop or gesture that hints at who they are.',
           teamStoryIdeas: [
             'A Samaritan stops beside a wounded traveler (Luke 10:30–35).',
-            'A widow shares her last handful of meal with Elijah (1 Kings 17:10–16).',
+            'A widow makes bread for Elijah with the little flour and oil she has left (1 Kings 17:10–16).',
             'Abish takes the queen by the hand and helps her stand (Alma 19:28–30).',
           ],
-          gospelConnection: 'Who seems to be helping whom? Once the team names its story, what makes that person’s kindness surprising?',
+          gospelConnection: 'Who came to help? What made that surprising? When might we overlook someone who has something to offer?',
         },
         {
           id: 'message', title: 'A message arrives',
-          photoTarget: 'Pick a moment when news reaches someone. Show the instant they hear it. What could their hands or the space around them tell us?',
+          photoTarget: 'Freeze the instant news arrives. Give us one clue about the message and another in the listener’s reaction.',
           teamStoryIdeas: [
             'Shepherds watching their flock hear news from an angel (Luke 2:8–12).',
             'Young Samuel hears his name and runs to Eli (1 Samuel 3:4–10).',
             'King Benjamin speaks from a tower while families listen from their tents (Mosiah 2:5–8).',
           ],
-          gospelConnection: 'What news do you think just arrived? After the reveal, ask the team how the message changed what someone did next.',
+          gospelConnection: 'What news would explain that reaction? What did the listener do next that showed they believed the message?',
         },
       ],
     },
@@ -81,33 +81,33 @@ export const scriptureFreezeFramesPack = defineThemePack({
       challenges: [
         {
           id: 'choice', title: 'A hard choice',
-          photoTarget: 'Choose someone in scripture who faced two real options. Arrange your scene so the audience can point to both possibilities in one photo.',
+          photoTarget: 'Put a person between two choices. Use one object or gesture on each side to show what they could do.',
           teamStoryIdeas: [
             'Esther decides to go before the king to plead for her people (Esther 4:11–16).',
-            'Daniel kneels by his open windows after a decree allows petitions only to the king (Daniel 6:7–10).',
+            'Daniel chooses to pray by his window even though the king has forbidden it (Daniel 6:7–10).',
             'The Anti-Nephi-Lehies bury their swords as a promise of peace (Alma 24:15–18).',
           ],
-          gospelConnection: 'Which two choices can you see? When the team reveals the story, ask what made the choice hard and what mattered most to the person.',
+          gospelConnection: 'Which two choices can you see? What mattered so much to this person that they were willing to take a risk?',
         },
         {
           id: 'way-through', title: 'A way through',
-          photoTarget: 'Stage a moment when a way forward opens. Fit the obstacle and the first sign of a way through into the same shot.',
+          photoTarget: 'Show a roadblock and the first sign of a way past it. Build a tabletop scene if the real thing would be too big.',
           teamStoryIdeas: [
             'The Israelites step onto dry ground between walls of water (Exodus 14:21–22).',
-            'Four people open a roof to lower a man on his bed to Jesus (Mark 2:3–5).',
+            'Four friends lower a man through a roof to Jesus. Try a folded cloth and small objects on a table (Mark 2:3–5).',
             'At the seashore, Nephi asks where to find ore for shipbuilding tools (1 Nephi 17:7–11).',
           ],
-          gospelConnection: 'Where is the obstacle, and where would you look for hope? After the reveal, ask who took the first step.',
+          gospelConnection: 'Point to the first sign of a way through. Which step do you think took the most faith?',
         },
         {
           id: 'second-chance', title: 'A second chance',
-          photoTarget: 'Choose a story where someone gets to try again. Freeze the moment the new start becomes possible. Leave one trace of what happened before.',
+          photoTarget: 'Stage the moment someone gets another chance. Leave one clue in the picture about what went wrong before.',
           teamStoryIdeas: [
             'A father runs to welcome home the son who left (Luke 15:17–24).',
             'Jonah sets out for Nineveh after the Lord calls him a second time (Jonah 3:1–3).',
             'Alma the Younger visits people he once misled to try to repair the harm (Mosiah 27:32–35).',
           ],
-          gospelConnection: 'Which detail hints at an earlier mistake or disappointment? Let the team tell what happened next. Where do you see mercy in that story?',
+          gospelConnection: 'What hints at the earlier mistake? Who made a fresh start possible? How could we give someone that kind of chance?',
         },
       ],
     },

@@ -18,18 +18,20 @@ import { getCategoryTheme, readableTextOn } from '@/lib/theme';
 import { LocalPhotoImage } from '@/components/LocalPhotoImage';
 import { getPhotoSummaries, type PhotoSummary } from '@/lib/photoStorage';
 
-function TeamStoryIdeas({ ideas }: { ideas: string[] }) {
+function ClueHelp({ challenge }: { challenge: Challenge }) {
+  const { teamStoryIdeas: ideas, photoHint } = challenge;
+  if (!ideas && !photoHint) return null;
   return (
     <details className="mx-auto mt-3 max-w-md rounded-xl border border-ink/20 bg-paper text-sm text-ink">
       <summary className="min-h-11 cursor-pointer rounded-xl px-4 py-3 font-extrabold focus-visible:outline-offset-2">
-        Need a story idea?
+        {ideas ? 'Need a story idea?' : 'Need a hint?'}
       </summary>
-      <div className="px-4 pb-4">
+      {ideas ? <div className="px-4 pb-4">
         <p className="font-semibold">For your team only. Try one of these or choose your own.</p>
         <ul className="mt-2 list-disc space-y-2 pl-5">
           {ideas.map(idea => <li key={idea}>{idea}</li>)}
         </ul>
-      </div>
+      </div> : <p className="px-4 pb-4 font-semibold leading-snug">{photoHint}</p>}
     </details>
   );
 }
@@ -314,7 +316,10 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
   const closeGallery = () => { setGalleryOpen(false); setGalleryFilterChallengeId(null); requestAnimationFrame(() => menuTrigger.current?.focus({ preventScroll: true })); };
 
   if (allComplete && !reviewingCompleted) {
-    return <><div className="fixed inset-x-0 top-0 z-50 flex items-center justify-end gap-2 bg-paper/95 px-4 pb-3 pt-[max(.75rem,env(safe-area-inset-top))]">{huntMenu}</div><FinishScreen teamName={teamName} onShareWithEvent={onShareWithEvent} packId={packId} huntId={huntId} pathId={selectedPathId} total={totalProgress.total}
+    // The Set keeps completion order, including after undo or finishing out of order.
+    const lastId = Array.from(completedChallenges).at(-1);
+    const lastClue = orderedChallenges.find(clue => clue.id === lastId);
+    return <><div className="fixed inset-x-0 top-0 z-50 flex items-center justify-end gap-2 bg-paper/95 px-4 pb-3 pt-[max(.75rem,env(safe-area-inset-top))]">{huntMenu}</div><FinishScreen lastClue={lastClue} teamName={teamName} onShareWithEvent={onShareWithEvent} packId={packId} huntId={huntId} pathId={selectedPathId} total={totalProgress.total}
       onReview={() => { setReviewingCompleted(true); setDisplayModeChallenge(null); }}
       onPhotosChanged={handlePhotoSaved}
       galleryOpen={galleryOpen} setGalleryOpen={setGalleryOpen}
@@ -378,7 +383,7 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
               </p>
             )}
 
-            {!isCompleted && !galleryOpen && challenge.teamStoryIdeas && <TeamStoryIdeas ideas={challenge.teamStoryIdeas} />}
+            {!isCompleted && !galleryOpen && <ClueHelp challenge={challenge} />}
 
             {/* Completion. The camera in the bottom bar is the main action (taking a photo
                 completes the challenge), so "Mark as done" stays a quiet fallback. */}
@@ -428,7 +433,7 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
                   </p>
                 )}
               </div>
-            ) : (
+            ) : challenge.photoHint && !cluePrompt ? null : (
               <div className="mt-4 rounded-2xl border-2 border-dashed border-ink/25 bg-paper p-3 text-center">
                 <p className="text-base font-semibold italic text-ink/70">
                   🤔 {cluePrompt ?? (challenge.scriptureClue ? 'Which words in the verse fit what you found?' : 'What made your team choose this? Point out the detail that connects it to the gospel for you.')}
@@ -703,7 +708,7 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
                                     )}
                                   </div>
 
-                                  {!isCompleted && !galleryOpen && challenge.teamStoryIdeas && <TeamStoryIdeas ideas={challenge.teamStoryIdeas} />}
+                                  {!isCompleted && !galleryOpen && <ClueHelp challenge={challenge} />}
 
                                   {/* Photo thumbnails */}
                                   {(challengePhotos[challenge.id] ?? []).length > 0 && (

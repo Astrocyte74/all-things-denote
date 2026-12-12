@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPhotoSummaries, type PhotoSummary } from '@/lib/photoStorage';
+import type { Challenge } from '@/types';
 import { getPackById } from '@/data/packs';
 import { PhotoGallery } from './PhotoGallery';
 import { LocalPhotoImage } from './LocalPhotoImage';
@@ -9,6 +10,7 @@ import { ConfettiBurst } from './ConfettiBurst';
 import { RotateCcw, Users } from 'lucide-react';
 
 interface FinishScreenProps {
+  lastClue?: Challenge;
   huntId?: string;
   packId: string;
   pathId: string;
@@ -25,9 +27,11 @@ interface FinishScreenProps {
   onShareWithEvent?: () => void;
 }
 
-export function FinishScreen({ packId, huntId, pathId, total, onReview, onPhotosChanged, galleryOpen, setGalleryOpen, onReset, teamName, onShareWithEvent }: FinishScreenProps) {
+export function FinishScreen({ lastClue, packId, huntId, pathId, total, onReview, onPhotosChanged, galleryOpen, setGalleryOpen, onReset, teamName, onShareWithEvent }: FinishScreenProps) {
   const team = teamName?.trim();
   const [photos, setPhotos] = useState<PhotoSummary[]>([]);
+  const lastPhoto = lastClue && photos.filter(photo => photo.challengeId === lastClue.id)
+    .sort((a, b) => b.timestamp - a.timestamp)[0];
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -65,7 +69,18 @@ export function FinishScreen({ packId, huntId, pathId, total, onReview, onPhotos
           <button onClick={onShareWithEvent} className="btn-3d btn-sky mt-3 min-h-12 rounded-2xl px-4 font-extrabold text-ink">Back to event &amp; send photos</button>
         </div>}
 
-        <div className="sticker-card mt-8 bg-sun-soft p-6">
+        {lastClue && (
+          <section aria-label="Last discovery" className="flat-card mt-6 bg-cream p-4">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-ink/70">Your last clue · #{lastClue.number}</p>
+            <h2 className="mt-1 font-display text-xl">{lastClue.title}</h2>
+            {lastClue.scriptureClue && <blockquote className="mt-2 font-semibold italic">“{lastClue.scriptureClue.excerpt}”</blockquote>}
+            {lastPhoto && <LocalPhotoImage photoId={lastPhoto.id} alt={`Your find for ${lastClue.title}`} className="mt-3 max-h-48 w-full rounded-xl bg-paper object-contain" />}
+            <p className="mt-2 font-semibold">{lastClue.gospelConnection}</p>
+            {lastClue.scripture && <p className="mt-2 text-sm font-bold text-ink/75">{lastClue.scripture}</p>}
+          </section>
+        )}
+
+        <div className="sticker-card mt-6 bg-sun-soft p-5">
           <h2 className="font-display text-2xl">One photo, one discovery</h2>
           <p className="mt-2 font-semibold">{pack.discussionPrompt ?? 'Choose a favorite photo. What does it teach you about God, and how could you put that lesson into practice this week?'}</p>
           <p className="mt-3 text-sm font-bold text-ink/70">Take turns sharing.{pack.bonusItems.length > 0 && ' Your gospel connections and bonus discoveries are unlocked below.'}</p>

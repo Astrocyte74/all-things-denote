@@ -3,6 +3,8 @@ export interface Challenge {
   number: number;
   title: string;
   photoTarget: string;
+  /** Optional, player-only nudge shown on request before completion. */
+  photoHint?: string;
   gospelConnection: string;
   /** Optional suggestions for the team composing this scene. */
   teamStoryIdeas?: string[];

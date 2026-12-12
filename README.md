@@ -57,6 +57,11 @@ Gallery and sharing close back onto that clue. The checklist is an optional way
 to browse all clues, with a fixed **Back to current clue** button that restores
 the exact clue you left, even if it is already complete.
 
+**Need a hint?** offers an example or a way to adapt the clue. Freeze Frames
+offers **Need a story idea?** instead. These suggestions stay off the leader’s
+presentation. Completing a clue reveals its discussion question. The finish
+screen includes the last clue the team completed, even if they went back to it.
+
 The card badge identifies the clue (for example **#12**), while **Step 1 of 12**
 shows its position on the team's path. At the last step, **Next unfinished**
 returns to the first skipped clue. From there, the forward button and left swipe
@@ -114,8 +119,10 @@ available for manual selection; turning on never uploads a backlog unexpectedly.
 
 Photos and pending cloud changes are committed together on the device. While the
 app is open, visible and online, photos send one at a time. Offline captures and
-deletions survive reload and catch up when the app is reopened/reconnected. This
-uses the team's internet/mobile data; it is not a background upload service.
+deletions survive reload and catch up when the app is reopened or reconnected.
+If an upload loses its reply while the phone stays online, the app schedules
+the first connection retry after ten seconds and waits longer after repeated
+failures. Sending uses the team’s internet or mobile data.
 Turning off cancels waiting uploads. A transfer already in flight may finish, and
 deletions already requested with auto-send on still finish.
 

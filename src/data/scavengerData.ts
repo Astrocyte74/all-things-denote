@@ -4,7 +4,7 @@ export const rules: Rule[] = [
   {
     id: 'rule-1',
     title: 'Photo Hunt',
-    description: 'Take turns choosing the object and taking the photo.\nFrame the detail you want the rest of the team to notice.',
+    description: 'Swap jobs each round. One person reads, one spots a find and one takes the photo.\nDifferent answers work. Be ready to point out the detail that convinced you.',
     icon: '📸'
   },
   {
@@ -16,7 +16,7 @@ export const rules: Rule[] = [
   {
     id: 'rule-3',
     title: 'Be Respectful',
-    description: '• Be kind to store employees and other shoppers\n• Don\'t block aisles or disturb products\n• Have fun and be a good example',
+    description: 'Give shoppers room and leave products on the shelf.\nKeep people and private details out of photos. Where photos aren’t allowed, talk through your find and tap Mark as done.',
     icon: '❤️'
   },
   {
@@ -43,26 +43,29 @@ export const categories: Category[] = [
       {
         id: 'challenge-1',
         number: 1,
-        title: 'Light for a particular job',
-        photoTarget: 'Find a light made for a particular job. Frame the photo so we can guess who needs it.',
-        gospelConnection: 'Who needs this light, and when? What small thing could you do to make someone’s day brighter?',
+        title: 'A light with a job',
+        photoTarget: 'Catch a light and the thing it helps you see in the same photo. Can we guess its job?',
+        photoHint: 'Look inside a lit display or follow a patch of light to the shelf it falls on.',
+        gospelConnection: 'Point to what the light reveals. How could you help someone else get noticed for something good they did?',
         scripture: 'Matthew 5:14–16',
         completed: false
       },
       {
         id: 'challenge-2',
         number: 2,
-        title: 'Where the power comes from',
-        photoTarget: 'Find something that would stop working if you took away its power source. Show us where the power comes in.',
-        gospelConnection: 'What keeps it going? When you feel worn out, what helps you turn to Heavenly Father?',
+        title: 'What keeps it going?',
+        photoTarget: 'Find something that needs power. Photograph one clue to what makes it work.',
+        photoHint: 'A battery symbol, a cord in a picture or a handle someone turns could give it away.',
+        gospelConnection: 'When your own energy runs low, what helps you feel close to Heavenly Father?',
         completed: false
       },
       {
         id: 'challenge-3',
         number: 3,
-        title: 'A detail you might miss',
-        photoTarget: 'Find something that helps a person read, see, or notice a tiny detail.',
-        gospelConnection: 'What came into focus? When has following Jesus helped you notice a person you might have overlooked?',
+        title: 'The tiniest clue',
+        photoTarget: 'Zoom in on a detail most shoppers walk right past. Can a teammate guess the item from that detail?',
+        photoHint: 'Try the pattern on a lid, a stitch or a tiny picture on a box. Leave it on the shelf.',
+        gospelConnection: 'What did you miss at first? How could you help a quiet teammate get a turn to share an idea?',
         completed: false
       }
     ]
@@ -76,25 +79,28 @@ export const categories: Category[] = [
       {
         id: 'challenge-4',
         number: 4,
-        title: 'Two ways to spend the same money',
-        photoTarget: 'Find two things someone might choose between with the same small budget. Get both in the picture if you can.',
-        gospelConnection: 'Imagine buying for a neighbor. What would you want to know about them before choosing?',
+        title: 'One budget, two choices',
+        photoTarget: 'Find two things that cost about the same. Your team can give just one to a new neighbor. Show both if you can.',
+        photoHint: 'Look along one shelf for similar price tags. If both items won’t fit, show the one you’d give.',
+        gospelConnection: 'What would you ask the neighbor before choosing? How might their answer change your mind?',
         completed: false
       },
       {
         id: 'challenge-5',
         number: 5,
         title: 'A warning worth reading',
-        photoTarget: 'Look for a label or symbol that could save someone from a mistake. Photograph the part that matters.',
-        gospelConnection: 'What might happen if someone missed it? Which piece of gospel counsel has helped you see a choice more clearly?',
+        photoTarget: 'Photograph a warning that could change what someone does next. Make the important part easy to spot.',
+        photoHint: 'Look for a symbol, bold print or a sign on the floor. Keep other shoppers out of the frame.',
+        gospelConnection: 'What mistake could this prevent? How could you warn a friend about a risky choice without embarrassing them?',
         completed: false
       },
       {
         id: 'challenge-6',
         number: 6,
-        title: 'Something worth protecting',
-        photoTarget: 'Find a detail that keeps something from getting lost, spilled, or damaged.',
-        gospelConnection: 'What does the protection let someone do with confidence? What do you do to look after someone’s trust?',
+        title: 'What’s holding it together?',
+        photoTarget: 'Find the tiny feature keeping something from spilling, breaking or getting lost. Show just how it protects it.',
+        photoHint: 'Look for a seal, a strap or padding. See if you can spot it without touching anything.',
+        gospelConnection: 'Imagine this piece is missing. What little thing can you do to protect a friend’s trust?',
         completed: false
       }
     ]
@@ -108,25 +114,28 @@ export const categories: Category[] = [
       {
         id: 'challenge-7',
         number: 7,
-        title: 'Help for a rough day',
-        photoTarget: 'Choose something that could bring comfort to someone having a rough day.',
-        gospelConnection: 'Imagine handing it to someone. What could you say or do alongside it to help them feel the Savior’s love?',
+        title: 'A rough day',
+        photoTarget: 'Imagine a friend missed out on something they really wanted. Find an ordinary item that could help you spend time with them.',
+        photoHint: 'Look for something two people could share, make or play together.',
+        gospelConnection: 'Suppose your friend doesn’t feel like talking. How could you use what you found to show the Savior’s love?',
         completed: false
       },
       {
         id: 'challenge-8',
         number: 8,
-        title: 'Made for smaller hands',
-        photoTarget: 'Find a detail that helps a child do something for themselves. Get close enough to show how it works.',
-        gospelConnection: 'Who was the maker thinking of? How could your group make it easier for someone younger to join in?',
+        title: 'I can do it myself',
+        photoTarget: 'Spot a feature that helps someone do a task on their own. Frame the part that makes the job easier.',
+        photoHint: 'A big grip, an easy-open tab or a picture instead of words can help.',
+        gospelConnection: 'Who might find this useful? How would you adapt this hunt so a younger child could join in?',
         completed: false
       },
       {
         id: 'challenge-9',
         number: 9,
-        title: 'A gift only you would pick',
-        photoTarget: 'Think of someone you know. Find an ordinary item that would mean something to them for a reason your team can guess.',
-        gospelConnection: 'Which detail made you think of them? When have you felt that Jesus Christ knows you personally?',
+        title: 'A gift with a backstory',
+        photoTarget: 'Find a gift that would make one person laugh or smile. Put the detail that reminds you of them in the center.',
+        photoHint: 'Try a favorite color, a hobby or something from a joke you share.',
+        gospelConnection: 'What would a stranger miss about this gift? How do you think Jesus shows that He knows each person?',
         completed: false
       }
     ]
@@ -140,25 +149,28 @@ export const categories: Category[] = [
       {
         id: 'challenge-10',
         number: 10,
-        title: 'One step that matters',
-        photoTarget: 'Find instructions with a step you would be tempted to skip. Show that step in your photo.',
-        gospelConnection: 'What difference would that step make? Which teaching of Jesus makes more sense to you after trying it?',
+        title: 'The step you’d skip',
+        photoTarget: 'Find a set of directions. Photograph the step someone in a hurry might skip.',
+        photoHint: 'Look for a picture showing how to open, prepare, wash or store something.',
+        gospelConnection: 'What might go wrong if you skipped that step? What teaching of Jesus is easy to skip when you’re in a hurry?',
         completed: false
       },
       {
         id: 'challenge-11',
         number: 11,
-        title: 'Teach us in ten seconds',
-        photoTarget: 'Find words or a picture on a shelf that teach you how to do something. Use your photo to give the team a tiny lesson.',
-        gospelConnection: 'How did you help someone understand? Who has helped a scripture make sense to you in a similar way?',
+        title: 'No words allowed',
+        photoTarget: 'Find a picture or symbol that teaches something. Leave the words out of the shot and let a teammate decode it.',
+        photoHint: 'Look for arrows, a recycling symbol or a little drawing on a label.',
+        gospelConnection: 'How did you work out the message? What symbol would you draw for “love one another”?',
         completed: false
       },
       {
         id: 'challenge-12',
         number: 12,
-        title: 'Something that takes tending',
-        photoTarget: 'Find something that rewards a little care, day after day. It can be something a person grows, makes, or learns.',
-        gospelConnection: 'What care would it need tomorrow? What is one small way you could tend your faith tomorrow?',
+        title: 'A little every day',
+        photoTarget: 'Find something that takes regular care or practice. Show a clue to what someone would do with it tomorrow.',
+        photoHint: 'Think of a plant, a toothbrush or something used for practice.',
+        gospelConnection: 'What would a week of care change? Pick one small way to practice faith that would fit into an ordinary morning.',
         completed: false
       }
     ]
@@ -172,25 +184,28 @@ export const categories: Category[] = [
       {
         id: 'challenge-13',
         number: 13,
-        title: 'Care for someone at home',
-        photoTarget: 'Find something someone in a family might use to care for another person.',
-        gospelConnection: 'Who would use it, and for whom? What does that small act teach you about love at home?',
+        title: 'Before anyone wakes up',
+        photoTarget: 'Find a clue to a job someone might do before the rest of a household gets up.',
+        photoHint: 'Think about getting breakfast ready, feeding a pet or packing a bag.',
+        gospelConnection: 'How can a small act of love make home feel more like heaven? What could you do tonight to make someone’s morning easier?',
         completed: false
       },
       {
         id: 'challenge-14',
         number: 14,
-        title: 'Help at a turning point',
-        photoTarget: 'Find a sign or detail that would help a first-time visitor choose which way to go.',
-        gospelConnection: 'What choice does it help with? Who has helped you find your way toward Heavenly Father?',
+        title: 'Lost on aisle three',
+        photoTarget: 'Pretend this is your first visit. Show a sign and the direction it would send you in one shot.',
+        photoHint: 'Try a hanging aisle number, a department picture or an arrow. Stand to one side.',
+        gospelConnection: 'What helps you find your way back to Heavenly Father? How could you help someone who feels lost at church?',
         completed: false
       },
       {
         id: 'challenge-15',
         number: 15,
         title: 'Worth repairing',
-        photoTarget: 'Find something that could mend a tear, fill a gap, or join pieces back together.',
-        gospelConnection: 'What would the repair make possible? How can Jesus Christ help us begin again when we have hurt someone?',
+        photoTarget: 'Find something that could mend a tear, fill a gap or join pieces. Let the group guess what broke.',
+        photoHint: 'Look for a roll, a tube or a box with a picture of a repair.',
+        gospelConnection: 'Imagine you hurt a friend. What could you do after saying sorry? How could Jesus help you take that step?',
         completed: false
       }
     ]
@@ -200,33 +215,33 @@ export const categories: Category[] = [
 export const bonusItems: BonusItem[] = [
   {
     id: 'bonus-1',
-    title: 'Same clue, different photo',
-    hint: 'Pick a clue another team or teammate solved. Choose a different object for it.',
-    connection: 'Put the two ideas side by side. Which detail in each one tells the same gospel story?',
+    title: 'Two clues, one find',
+    hint: 'Choose one photo. Make a case for using it to solve a second clue.',
+    connection: 'Let a teammate argue for the other clue. Which detail supports each idea?',
     icon: '📷',
     color: 'from-blue-400 to-blue-600'
   },
   {
     id: 'bonus-2',
     title: 'Guess the clue',
-    hint: 'Show one of your photos without naming its clue. Let someone guess what drew your eye.',
-    connection: 'What did they notice first? Tell them what you saw and see whether both readings fit.',
+    hint: 'Cover the title of a photo and give the other team three guesses.',
+    connection: 'Which detail gave it away? Did their guess give you a new way to think about the picture?',
     icon: '🔍',
     color: 'from-gray-200 to-gray-400'
   },
   {
     id: 'bonus-3',
-    title: 'An unseen kindness',
-    hint: 'Find an object that someone has prepared for the next person to use.',
-    connection: 'Who did the unseen work? Name one quiet kindness you could offer before you go home.',
+    title: 'The invisible job',
+    hint: 'Look through your photos for work someone did before the store opened.',
+    connection: 'Tell the story of that job in ten seconds. What could you do to leave less work for the next person?',
     icon: '🤲',
     color: 'from-red-400 to-red-600'
   },
   {
     id: 'bonus-4',
     title: 'Tomorrow’s reminder',
-    hint: 'Pick one item you expect to see again tomorrow.',
-    connection: 'When you see it, what small thing will it remind you to do for someone?',
+    hint: 'Pick something in a photo that you will probably see again tomorrow.',
+    connection: 'Finish this promise aloud or quietly to yourself. “When I see it, I’ll…”',
     icon: '🗓️',
     color: 'from-purple-400 to-purple-600'
   }

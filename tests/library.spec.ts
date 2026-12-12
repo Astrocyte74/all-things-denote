@@ -161,14 +161,33 @@ for (const pack of PACKS) {
       await expect(page.getByRole('heading', { name: clue.title, exact: true })).toBeVisible();
       await expect(page.getByText(clue.photoTarget!, { exact: true })).toBeVisible();
       await expect(page.getByText(clue.gospelConnection, { exact: true })).toHaveCount(0);
+      if (clue.photoHint) {
+        const hint = page.getByText(clue.photoHint, { exact: true });
+        await expect(hint).toBeHidden();
+        await page.getByText('Need a hint?', { exact: true }).click();
+        await expect(hint).toBeVisible();
+        await expect(page.getByText(clue.gospelConnection, { exact: true })).toHaveCount(0);
+      }
       await page.getByRole('button', { name: 'Mark as done', exact: true }).click();
+      await expect(page.getByText('Need a hint?', { exact: true })).toHaveCount(0);
       await expect(page.getByText(clue.gospelConnection, { exact: true })).toBeVisible();
-      // Leave the first clue open so the last clue's discussion is visible before the finish.
+      // Finish out of order so the final discussion must follow the team’s actual last clue.
       if (index === 0) await page.getByRole('button', { name: 'Undo', exact: true }).click();
       if (index < clues.length - 1) await page.getByRole('button', { name: 'Next clue', exact: true }).click();
     }
     await page.getByRole('button', { name: 'Next unfinished clue, #1', exact: true }).click();
-    await page.getByRole('button', { name: 'Mark as done', exact: true }).click();
+    const last = page.getByRole('region', { name: 'Last discovery' });
+    if (pack.id === 'christmas') {
+      await page.locator('input[type=file]').setInputFiles({
+        name: 'last.svg', mimeType: 'image/svg+xml',
+        buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="gold"/></svg>'),
+      });
+      await expect(last.getByRole('img', { name: `Your find for ${clues[0].title}` })).toBeVisible();
+    } else {
+      await page.getByRole('button', { name: 'Mark as done', exact: true }).click();
+      await expect(last.getByRole('img')).toHaveCount(0);
+    }
+    await expect(last.getByText(clues[0].gospelConnection, { exact: true })).toBeVisible();
     await expect(page.getByText(pack.discussionPrompt!, { exact: true })).toBeVisible();
     for (const bonus of pack.bonusItems) {
       const card = page.getByRole('button', { name: bonus.title, exact: true });
