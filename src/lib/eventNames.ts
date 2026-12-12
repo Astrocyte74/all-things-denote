@@ -16,10 +16,11 @@ const EVENT_IDEAS = [
   'Go Seek Something Good', 'The Memory Makers', 'Look, Find, Connect', 'An Adventure to Remember',
 ] as const;
 
-/** Month comes from the leader's local date; suggestions do not depend on a holiday or venue. */
+/** Month comes from the leader's local date. */
 export function eventNameSuggestions(pack: GamePack, date = new Date()): string[] {
   const month = date.toLocaleDateString('en', { month: 'long' });
   return [...new Set([
+    ...(pack.naming?.titles ?? []),
     `${pack.title} · ${month}`, `${month} Discoveries`, `${month} Adventure`,
     `${pack.title} Together`, `${month} Clue Crew`, `${pack.title} Challenge`,
     ...EVENT_IDEAS,

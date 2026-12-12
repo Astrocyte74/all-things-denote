@@ -1,3 +1,4 @@
+import { teamNameKey } from '../../lib/teamNaming';
 import type { CategoryTheme, Challenge, GamePack, Path, Rule } from '@/types';
 
 type ChallengeInput = Omit<Challenge, 'number' | 'completed'>;
@@ -69,6 +70,17 @@ export function validatePacks(packs: GamePack[]) {
   for (const pack of packs) {
     if (packIds.has(pack.id)) throw new Error(`Duplicate pack ID: ${pack.id}`);
     packIds.add(pack.id);
+    if (pack.naming) {
+      const { teams, titles } = pack.naming;
+      if (teams.length < 20 || new Set(teams.map(teamNameKey)).size !== teams.length
+        || teams.some(name => !teamNameKey(name) || Array.from(name).length > 40)) {
+        throw new Error(`${pack.id}: provide at least 20 unique team names of up to 40 characters`);
+      }
+      if (titles.length < 6 || new Set(titles.map(teamNameKey)).size !== titles.length
+        || titles.some(title => !title.trim() || Array.from(title).length > 60)) {
+        throw new Error(`${pack.id}: provide at least 6 unique event titles of up to 60 characters`);
+      }
+    }
     const challenges = pack.categories.flatMap(category => category.challenges);
     if (!challenges.length) throw new Error(`${pack.id}: add at least one challenge`);
     challenges.forEach((challenge, index) => {

@@ -91,6 +91,12 @@ export interface GamePack {
     color: string;
     soft: string;
   };
+  /** The first title and first five team names are the quick picks for group events. */
+  naming?: {
+    label: string;
+    titles: readonly string[];
+    teams: readonly string[];
+  };
   /** Optional theme-specific wrap-up prompt. */
   discussionPrompt?: string;
   /** Optional team cue shown while composing a clue photo. */

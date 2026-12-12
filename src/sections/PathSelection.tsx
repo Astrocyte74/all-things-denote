@@ -1,6 +1,8 @@
 import { useId, useMemo, useState } from 'react';
-import { ArrowLeft, Check } from 'lucide-react';
-import type { Category, Path } from '@/types';
+import { ArrowLeft, Check, Shuffle, Sparkles } from 'lucide-react';
+import type { GamePack } from '@/types';
+import { teamNameIdeas } from '@/lib/teamNaming';
+import { shuffledSuggestions } from '@/lib/eventNames';
 import { getCategoryTheme } from '@/lib/theme';
 import { TEAM_NAME_LIMIT as TEAM_NAME_MAX } from '@/lib/teamName';
 
@@ -11,10 +13,7 @@ interface PathSelectionProps {
   onBack?: () => void;
   /** Previously chosen path; pre-selected so the user can confirm or change it. */
   initialPathId?: string;
-  /** The paths to choose between (comes from the active pack). */
-  paths: Path[];
-  /** The pack's categories — used to color each dot in a path's preview strip. */
-  categories: Category[];
+  pack: GamePack;
   /** Saved team name for this game (optional). */
   teamName?: string;
   /** Renders the optional Team name field; called on every edit (caller trims/persists). */
@@ -31,10 +30,17 @@ const pathMeta: Record<string, { color: string; soft: string }> = {
   F: { color: '#FF9DE2', soft: '#FFE9F7' },
 };
 
-export function PathSelection({ onPathSelected, onBack, initialPathId, paths, categories, teamName, onTeamNameChange }: PathSelectionProps) {
+export function PathSelection({ onPathSelected, onBack, initialPathId, pack, teamName, onTeamNameChange }: PathSelectionProps) {
   const [selectedPath, setSelectedPath] = useState<string | null>(initialPathId ?? null);
   const [team, setTeam] = useState(teamName ?? '');
+  const { paths, categories } = pack;
+  const ideas = teamNameIdeas(pack);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const teamFieldId = useId();
+  const changeName = (name: string) => {
+    setTeam(name);
+    onTeamNameChange?.(name);
+  };
 
   // Challenge number (1-based) -> the color of its category. Lets each path card
   // show the actual rhythm of the route: runs of one color, or a rainbow shuffle.
@@ -93,19 +99,48 @@ export function PathSelection({ onPathSelected, onBack, initialPathId, paths, ca
               autoCapitalize="words"
               enterKeyHint="done"
               spellCheck={false}
-              placeholder="e.g. The Lost Sheep"
+              placeholder={`e.g. ${ideas[0]}`}
               aria-describedby={`${teamFieldId}-help`}
-              onChange={(e) => {
-                setTeam(e.target.value);
-                onTeamNameChange(e.target.value);
-              }}
+              onChange={e => changeName(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') e.currentTarget.blur();
               }}
               className="mt-2 block min-h-12 w-full rounded-2xl border-2 border-ink bg-white px-4 py-2 text-lg font-bold text-ink shadow-[inset_0_2px_0_rgba(46,36,89,0.08)] placeholder:font-semibold placeholder:text-ink/45 focus:outline-none focus-visible:ring-4 focus-visible:ring-grape/40"
             />
+            <button
+              type="button"
+              aria-expanded={suggestions.length > 0}
+              aria-controls={`${teamFieldId}-ideas`}
+              className="flex min-h-11 items-center gap-1.5 text-sm font-extrabold underline underline-offset-4"
+              onClick={() => setSuggestions(suggestions.length ? [] : shuffledSuggestions(ideas, 4, [team]))}
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              {suggestions.length ? 'Hide name ideas' : 'Show name ideas'}
+            </button>
+            <div id={`${teamFieldId}-ideas`} hidden={!suggestions.length}>
+              <div role="group" aria-label="Team name ideas" className="grid grid-cols-2 gap-2">
+                {suggestions.map(name => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={team === name}
+                    onClick={() => changeName(name)}
+                    className="min-h-11 rounded-2xl border-2 border-ink bg-white px-2 text-sm font-extrabold leading-tight aria-pressed:bg-sun"
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="flex min-h-11 items-center gap-1.5 text-sm font-extrabold underline underline-offset-4"
+                onClick={() => setSuggestions(shuffledSuggestions(ideas, 4, [...suggestions, team]))}
+              >
+                <Shuffle className="h-4 w-4" aria-hidden="true" /> More names
+              </button>
+            </div>
             <p id={`${teamFieldId}-help`} className="mt-2 flex justify-between gap-3 text-sm font-semibold leading-snug text-ink/70">
-              <span>Shows next to your path on new photos. Photos you've already taken keep their labels.</span>
+              <span>New photos show your team name and path. Earlier photos keep their labels.</span>
               {team.length >= TEAM_NAME_MAX - 10 && (
                 <span className="flex-shrink-0 tabular-nums" aria-live="polite">{team.length}/{TEAM_NAME_MAX}</span>
               )}

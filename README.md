@@ -77,15 +77,17 @@ menu is available from the checklist and finish screen.
 ## Group events
 
 1. The leader taps **Start an event**: choose a game and preview a clue, pick or
-   edit an event name, then keep **Allow all** team names or customize the options.
+   edit an event name, then choose **Teams choose** or **Assign randomly**.
    **More ideas** refreshes name suggestions without changing the chosen name.
    **Create event & show QR** opens the full-screen team invite. Keep it open to see the number of teams joined, refreshed every five seconds.
    Each team should scan once and use the same phone throughout the game.
 2. Teams tap **Join an event → Scan QR code**, allow camera access, and point
    at the leader’s code. They can also paste an invite link or use their phone’s
    Camera app. Teams tap a suggested name, type their own if allowed, or receive
-   a random name according to the leader's settings. Taken names are unavailable;
-   unused standard names appear when a leader's selected list runs out.
+   a random name according to the leader's settings. The server reserves a name when the team joins. Open name lists refresh every
+   four seconds while visible. If two teams claim a name at once, one keeps
+   it and the other gets fresh choices. Unused names from the game appear
+   when a leader's selected list runs out.
 3. **Join & start hunt** opens the instructions with the event's game and the
    assigned team name/path. Paths are balanced automatically across A–F. Reopening
    **Open team hunt** resumes saved progress. There is no path-picker step for joining.
@@ -145,11 +147,17 @@ Joining events, sending photos and leader review require internet. Events expire
 to keep the shared collection. Expiry or deletion does not erase local hunt photos.
 The same clue is compared across teams even when they take different paths.
 
-Team-name setup defaults to **Allow all**: teams choose from 60 standard names or
-type their own. **Customize** offers a selected pool (including the leader's own
-additions, up to 50), random assignment, and a separate custom-name switch. Each
-name is reserved once per event; retries recover the same team, name, and path.
-These settings belong to the event and do not change device-only game setup.
+**Teams choose** lets teams pick a suggestion or type their own name.
+**Assign randomly** gives each team a name on joining. Each game has 50 themed team names
+and its own event title suggestions. Use **My list → Pick 5 for me** for a short list, or add names individually
+(up to 50). Extra teams can still join using unused names from the game.
+Changing games updates the suggested title and automatic five. A title you chose
+or typed and a list you edited stay intact. Random assignment and **My list**
+turn off typed names by default. Set the
+**Teams can type their own name** switch to override this. Each name is reserved
+once per event. Retries recover the same team, name, and path.
+On **Play on this device**, use **Show name ideas** to browse themed names offline,
+type a name, or leave it blank. Only group events reserve names across phones.
 
 Leaders can use **Edit event** at any time to change the event name, naming
 options, and the photo-sending default for new teams. New naming rules apply to future joins; existing team names, paths,

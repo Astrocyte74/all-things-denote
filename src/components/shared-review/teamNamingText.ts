@@ -1,14 +1,9 @@
-import { DEFAULT_TEAM_NAMING, MAX_NAME_POOL, TEAM_NAME_IDEAS, teamNameKey, type TeamNamingSettings } from '@/lib/teamNaming';
+import type { GamePack } from '@/types';
+import { MAX_NAME_POOL, teamNameKey, type TeamNamingSettings } from '@/lib/teamNaming';
 
-/** Own names are on by default when teams choose, off by default for random. */
-export function defaultAllowCustom(assignment: TeamNamingSettings['assignment']) {
-  return assignment === 'choose';
-}
-
-export function isQuickDefault(value: TeamNamingSettings) {
-  return value.pool === DEFAULT_TEAM_NAMING.pool
-    && value.assignment === DEFAULT_TEAM_NAMING.assignment
-    && value.allowCustom === DEFAULT_TEAM_NAMING.allowCustom;
+/** A leader's shortlist or random draw takes precedence until they opt into typed names. */
+export function defaultAllowCustom({ assignment, pool }: TeamNamingSettings) {
+  return assignment === 'choose' && pool === 'all';
 }
 
 /** Drop duplicate names (by the shared identity key) and cap the pool. */
@@ -35,17 +30,19 @@ export function normalizedTeamNaming(value: TeamNamingSettings): TeamNamingSetti
 }
 
 /** A reason creation can't go ahead, or null. Fewer names than teams is fine. */
-export function teamNamingProblem(value: TeamNamingSettings): string | null {
-  if (value.pool === 'selected' && uniqueNames(value.names).length === 0) return 'Pick at least one team name, or use all standard names.';
-  return null;
+export function teamNamingProblem(value: TeamNamingSettings, pendingName: string): string | null {
+  if (value.pool === 'all') return null;
+  if (pendingName.trim()) return 'Tap Add to include the name you typed, or clear the field.';
+  return uniqueNames(value.names).length ? null : 'Pick at least one name or use the full list.';
 }
 
-/** One-line summary for the review card. */
-export function describeTeamNaming(value: TeamNamingSettings): string {
+export function describeTeamNaming(value: TeamNamingSettings, pack: GamePack): string {
   const count = uniqueNames(value.names).length;
-  const pool = value.pool === 'all'
-    ? `all ${TEAM_NAME_IDEAS.length} standard names`
-    : `${count} ${count === 1 ? 'name' : 'names'} you picked`;
-  const how = value.assignment === 'choose' ? `Teams choose from ${pool}` : `Random from ${pool}`;
-  return `${how} · ${value.allowCustom ? 'own names allowed' : 'no own names'}`;
+  const list = value.pool === 'all'
+    ? pack.naming?.label ?? 'the game list'
+    : `your list of ${count} ${count === 1 ? 'name' : 'names'}`;
+  if (value.assignment === 'choose') {
+    return `Teams choose from ${list}${value.allowCustom ? ' or type their own' : ''}`;
+  }
+  return `The app picks at random from ${list}${value.allowCustom ? ' unless teams type their own' : ''}`;
 }

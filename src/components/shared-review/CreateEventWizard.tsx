@@ -4,7 +4,7 @@ import { PACKS, getPackById } from '@/data/packs';
 import type { GamePack } from '@/types';
 import { createReview, openReview, reviewConfigured } from '@/lib/sharedReview';
 import { eventNameSuggestions, shuffledSuggestions } from '@/lib/eventNames';
-import { DEFAULT_TEAM_NAMING, type TeamNamingSettings } from '@/lib/teamNaming';
+import { DEFAULT_TEAM_NAMING, teamNameIdeas, type TeamNamingSettings } from '@/lib/teamNaming';
 import { describeError, packClues } from './common';
 import { Notice, PackBadge } from './ui';
 import { TeamNamingStep } from './TeamNamingStep';
@@ -21,11 +21,10 @@ type Step = 0 | 1 | 2;
 type TitleSource = 'auto' | 'picked' | 'typed';
 
 function ideasFor(pack: GamePack, exclude: readonly string[] = []) {
-  const date = new Date();
-  const month = date.toLocaleDateString('en', { month: 'long' });
-  const ideas = eventNameSuggestions(pack, date);
-  const contextual = ideas.filter(name => name.includes(pack.title) || name.includes(month));
-  return [...shuffledSuggestions(contextual, 2, exclude), ...shuffledSuggestions(ideas.filter(name => !contextual.includes(name)), IDEA_COUNT - 2, exclude)];
+  const ideas = pack.naming?.titles ?? eventNameSuggestions(pack);
+  if (exclude.length) return shuffledSuggestions(ideas, IDEA_COUNT, exclude);
+  const [first, ...rest] = ideas;
+  return [first, ...shuffledSuggestions(rest, IDEA_COUNT - 1)];
 }
 
 /**
@@ -40,6 +39,8 @@ export function CreateEventWizard({ packId }: { packId?: string }) {
   const [title, setTitle] = useState('');
   const [titleSource, setTitleSource] = useState<TitleSource>('auto');
   const [ideas, setIdeas] = useState(() => ideasFor(pack));
+  const [pendingName, setPendingName] = useState('');
+  const [autoList, setAutoList] = useState(false);
   const [naming, setNaming] = useState<TeamNamingSettings>(DEFAULT_TEAM_NAMING);
   const [customPermissionEdited, setCustomPermissionEdited] = useState(false);
   // Live photo sending is on by default for new events; teams can still turn it off.
@@ -48,13 +49,20 @@ export function CreateEventWizard({ packId }: { packId?: string }) {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const creatingRef = useRef(false);
+  const errorBox = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Focus the step heading on open and after every step change (never an
   // input, so phones don't open the keyboard over the step).
   useEffect(() => {
-    heading.current?.focus();
+    heading.current?.focus({ preventScroll: true });
+    card.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
   }, [step]);
+
+  useEffect(() => {
+    if (createError) errorBox.current?.scrollIntoView({ block: 'center' });
+  }, [createError]);
 
   const cleanTitle = title.replace(/\s+/g, ' ').trim();
 
@@ -63,6 +71,8 @@ export function CreateEventWizard({ packId }: { packId?: string }) {
     const next = getPackById(id);
     setGameId(id);
     setIdeas(ideasFor(next));
+    // Re-theme an automatic five, but preserve a list the leader edited.
+    if (autoList) setNaming(current => ({ ...current, names: teamNameIdeas(next).slice(0, 5) }));
     // Only our own prefill follows the game; a picked or typed name stays.
     if (titleSource === 'auto') setTitle('');
   };
@@ -76,7 +86,6 @@ export function CreateEventWizard({ packId }: { packId?: string }) {
     }
     setTitleError(null);
     setStep(next);
-    window.scrollTo({ top: 0 });
   };
 
   const next = () => {
@@ -87,7 +96,7 @@ export function CreateEventWizard({ packId }: { packId?: string }) {
     }
   };
 
-  const namingProblem = teamNamingProblem(naming);
+  const namingProblem = teamNamingProblem(naming, pendingName);
 
   const create = async () => {
     if (creatingRef.current) return;
@@ -110,7 +119,7 @@ export function CreateEventWizard({ packId }: { packId?: string }) {
   const titles = ['Pick a game', 'Name your event', 'Team names'];
 
   return (
-    <div className="sticker-card mb-6 overflow-hidden" style={{ backgroundColor: '#FFFDF7' }}>
+    <div ref={card} className="sticker-card mb-6 scroll-mt-3 overflow-clip" style={{ backgroundColor: '#FFFDF7' }}>
       <div className="border-b-2 border-ink p-4 sm:px-6" style={{ backgroundColor: '#FFF4D9' }}>
         <Progress step={step} />
         <h2 id="sr-create" ref={heading} tabIndex={-1} className="mt-3 flex items-center gap-2 font-display text-[1.7rem] leading-tight focus:outline-none">
@@ -119,7 +128,7 @@ export function CreateEventWizard({ packId }: { packId?: string }) {
         <p className="mt-0.5 text-sm font-semibold text-ink/70">
           {step === 0 && 'Every team plays the same game. Paths are shared out automatically.'}
           {step === 1 && 'Teams see this when they scan your QR code.'}
-          {step === 2 && 'The quick default works for most groups. Change it only if you need to.'}
+          {step === 2 && 'Each name goes to one team.'}
         </p>
       </div>
 
@@ -138,14 +147,26 @@ export function CreateEventWizard({ packId }: { packId?: string }) {
         )}
         {step === 2 && (
           <>
-            <TeamNamingStep value={naming} onChange={value => { setNaming(value); setCreateError(null); }} customPermissionEdited={customPermissionEdited} onCustomPermissionEdited={setCustomPermissionEdited} />
+            <TeamNamingStep
+              pack={pack}
+              pendingName={pendingName}
+              onPendingName={setPendingName}
+              value={naming}
+              onChange={(value, quickPick) => {
+                if (value.names !== naming.names) setAutoList(Boolean(quickPick));
+                setNaming(value);
+                setCreateError(null);
+              }}
+              customPermissionEdited={customPermissionEdited}
+              onCustomPermissionEdited={setCustomPermissionEdited}
+            />
             <h3 className="mb-2 mt-6 font-display text-xl">Photos</h3>
             <AutoSendDefaultField checked={autoUpload} onChange={value => { setAutoUpload(value); setCreateError(null); }} scope="create" />
             <Summary pack={pack} title={cleanTitle} naming={naming} autoUpload={autoUpload} onEdit={target => goTo(target)} />
             {!reviewConfigured && <div className="mt-4"><Notice tone="warn">Group events aren’t connected on this site yet, so events can’t be created here.</Notice></div>}
             {createError && (
-              <div className="mt-4">
-                <Notice tone="error">{createError} Your choices are saved; press Create again to retry.</Notice>
+              <div ref={errorBox} className="mt-4">
+                <Notice tone="error">{createError} Your choices are saved. Press Create again to retry.</Notice>
               </div>
             )}
           </>
@@ -177,7 +198,7 @@ export function CreateEventWizard({ packId }: { packId?: string }) {
             onClick={create}
             disabled={creating || !reviewConfigured || Boolean(namingProblem)}
             aria-describedby={namingProblem ? 'wiz-naming-problem' : undefined}
-            className="btn-3d btn-go ml-auto inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 font-display text-lg tracking-wide text-ink sm:flex-none sm:px-6 sm:text-xl"
+            className="btn-3d btn-go ml-auto inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-2 font-display text-base text-balance leading-tight text-ink sm:flex-none sm:px-6 sm:text-xl"
           >
             {creating && <Loader2 className="h-5 w-5 animate-spin" strokeWidth={3} aria-hidden="true" />}
             {creating ? 'Creating…' : 'Create event & show QR'}
@@ -335,7 +356,7 @@ function Summary({ pack, title, naming, autoUpload, onEdit }: { pack: GamePack; 
   const rows: Array<{ label: string; value: ReactNode; edit?: Step }> = [
     { label: 'Game', value: pack.title, edit: 0 },
     { label: 'Event', value: title || '—', edit: 1 },
-    { label: 'Teams', value: describeTeamNaming(naming) },
+    { label: 'Teams', value: describeTeamNaming(naming, pack) },
     { label: 'Photos', value: <AutoSendSummary on={autoUpload} /> },
     { label: 'Paths', value: <span className="inline-flex items-center gap-1"><Shuffle className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />Balanced automatically</span> },
   ];

@@ -27,14 +27,14 @@ test('leader edits title and future team options; an already-open invite refresh
   await page.goto(e.leader);await expect(page.getByRole('heading',{name:'Team progress',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Edit event',exact:true}).first().click();await dialog(page).getByRole('textbox',{name:'Event name',exact:true}).fill('Discard this draft');await dialog(page).getByRole('button',{name:'Cancel',exact:true}).click();expect((await state(request,e.access)).event.title).toBe('Dashboard test');
   await page.getByRole('button',{name:'Edit event',exact:true}).first().click();const form=dialog(page);await form.getByRole('textbox',{name:'Event name',exact:true}).fill('New event title');
-  await form.getByRole('radio',{name:/^Customize/}).locator('..').click();await form.getByRole('radio',{name:'Random',exact:true}).locator('..').click();await form.getByRole('radio',{name:'Only names I pick',exact:true}).locator('..').click();await form.getByRole('button',{name:'Bright Sparks',exact:true}).click();
+  await form.getByRole('radio',{name:'Assign randomly',exact:true}).locator('..').click();await form.getByRole('radio',{name:'My list',exact:true}).locator('..').click();await form.getByRole('button',{name:'Star Chasers',exact:true}).click();
   await expect(form.getByRole('switch',{name:'Teams can type their own name'})).not.toBeChecked();
   await page.screenshot({path:info.outputPath('edit-event-phone.png')});
   await form.getByRole('button',{name:'Save changes',exact:true}).click();await expect(form).toHaveCount(0);await expect(page.getByRole('heading',{name:'New event title',exact:true})).toBeVisible();
   const changed=await state(request,e.access);for(const key of ['id','name','pathId','joinedAt','progress'])expect(changed.teams[0][key]).toEqual(original[key]); // Photo reports may arrive independently while settings are edited.
   expect(changed.joinToken).toBe(e.snapshot.joinToken);expect(changed.event.expiresAt).toBe(e.snapshot.event.expiresAt);
   await team.getByRole('button',{name:'Join & start hunt',exact:true}).click();await expect(team.getByRole('alert')).toContainText('updated the team-name options');await expect(team.getByRole('textbox',{name:/Your own name/})).toHaveCount(0);await expect(team.getByText('Your team name is a surprise')).toBeVisible();
-  await team.getByRole('button',{name:'Join & start hunt',exact:true}).click();await expect(team.getByRole('button',{name:'Start the hunt on Path B',exact:true})).toBeVisible();expect((await state(request,e.access)).teams[1].name).toBe('Bright Sparks');
+  await team.getByRole('button',{name:'Join & start hunt',exact:true}).click();await expect(team.getByRole('button',{name:'Start the hunt on Path B',exact:true})).toBeVisible();expect((await state(request,e.access)).teams[1].name).toBe('Star Chasers');
  }finally{await ctx.close();}
 });
 

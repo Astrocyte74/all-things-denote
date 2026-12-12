@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, ArrowRight, Loader2, Lock, PencilLine, RefreshCw, Shuffle } from 'lucide-react';
 import { getPackById } from '@/data/packs';
 import { cleanTeamName, TEAM_NAME_LIMIT } from '@/lib/teamName';
@@ -66,7 +66,60 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
   // Keep the chips in step with the server's list (after a refresh some may be gone).
   const availableKeys = new Set(available.map(teamNameKey));
   const visible = shown.filter(name => availableKeys.has(teamNameKey(name)));
-  const chips = visible.length > 0 ? visible : available.slice(0, CHOICE_COUNT);
+  // Keep a leader's shortlist in the same order on every phone. A team can
+  // expand it once to find a specific name, even if it is outside the first six.
+  const [expanded, setExpanded] = useState(false);
+  const shortlist = naming.pool === 'selected' && available.every(name => naming.names.includes(name));
+  const chips = shortlist ? (expanded ? available : available.slice(0, CHOICE_COUNT))
+    : visible.length > 0 ? visible : available.slice(0, CHOICE_COUNT);
+
+  // A selection is tentative until Join succeeds. Keep visible invites current
+  // without moving the other suggestions or disrupting a lost-response retry.
+  useEffect(() => {
+    if (!showForm || !options || random || busy || joined || event.closed || full) return;
+    if (error && choice) return; // An unsuccessful join may need the original choice to retry.
+    let active = true;
+    let pending = false;
+    const checkNames = async () => {
+      if (pending || busyRef.current || document.visibilityState !== 'visible' || !navigator.onLine) return;
+      pending = true;
+      try {
+        const fresh = await fetchReview(access);
+        const next = fresh.joinOptions;
+        if (!active || busyRef.current || !next) return;
+        const changed = fresh.event.settingsRevision !== event.settingsRevision;
+        if (!changed && !fresh.event.closed && next.spotsRemaining === options.spotsRemaining
+          && next.names.length === options.names.length && next.names.every((n,i) => n === options.names[i])) return;
+        setSnapshot(fresh);
+        if (fresh.event.closed || !next.spotsRemaining) return;
+
+        const remaining = new Set(next.names);
+        const keep = shown.filter(name => remaining.has(name));
+        const extras = shuffledSuggestions(next.names.filter(name => !keep.includes(name)), CHOICE_COUNT - keep.length);
+        setShown([...keep, ...extras]);
+        if (changed) {
+          if (choice?.kind !== 'custom' || !fresh.event.teamNaming?.allowCustom) setChoice(null);
+          setError('Your leader updated the event. Check the new options before joining.');
+        } else if (choice?.kind === 'suggested' && !remaining.has(choice.name)) {
+          setChoice(null);
+          setError(`“${choice.name}” was just taken by another team. Pick another name.`);
+        }
+      } catch {
+        // Keep the last good list. The server always validates again on Join.
+      } finally {
+        pending = false;
+      }
+    };
+    const timer = window.setInterval(checkNames, 4000);
+    document.addEventListener('visibilitychange', checkNames);
+    window.addEventListener('online', checkNames);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', checkNames);
+      window.removeEventListener('online', checkNames);
+    };
+  }, [access, busy, choice, error, event, full, joined, options, random, showForm, shown]);
 
   const moreNames = () => {
     // Keep the selected name visible while refreshing the other suggestions.
@@ -247,7 +300,7 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
                   <Shuffle className="mt-0.5 h-5 w-5 flex-shrink-0" strokeWidth={2.75} aria-hidden="true" />
                   <div>
                     <p className="font-display text-xl leading-tight">Your team name is a surprise</p>
-                    <p className="mt-0.5 text-sm font-semibold text-ink/75">Your leader is handing out names at random. Tap Join and you’ll see yours, plus your path.</p>
+                    <p className="mt-0.5 text-sm font-semibold text-ink/75">Tap Join to get a random team name and see your path.</p>
                   </div>
                 </div>
               ) : !legacy && (
@@ -270,8 +323,8 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
 
               <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
                 {!random && available.length > chips.length && (
-                  <button type="button" disabled={busy} onClick={moreNames} aria-controls={ids.choices} className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-extrabold text-ink/75 underline underline-offset-4 hover:text-ink">
-                    <RefreshCw className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" /> More names
+                  <button type="button" disabled={busy} onClick={shortlist ? () => setExpanded(true) : moreNames} aria-controls={ids.choices} className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-extrabold text-ink/75 underline underline-offset-4 hover:text-ink">
+                    <RefreshCw className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" /> {shortlist ? `Show all ${available.length} names` : 'More names'}
                   </button>
                 )}
                 {canType && (choice?.kind === 'custom' ? (

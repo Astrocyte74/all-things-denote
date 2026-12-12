@@ -14,8 +14,8 @@ async function call(path, access, method = 'GET', body) {
   });
 }
 const settings = (overrides = {}) => ({pool:'all',names:[],assignment:'choose',allowCustom:true,...overrides});
-async function create(teamNaming) {
-  const response = await call('/events', null, 'POST', {title:'Naming test',packId:'christmas',teamNaming});
+async function create(teamNaming, packId = 'christmas') {
+  const response = await call('/events', null, 'POST', {title:'Naming test',packId,teamNaming});
   assert.equal(response.status,201,await response.clone().text());
   const event = await response.json();
   return {...event, invite:{eventId:event.access.eventId,token:event.snapshot.joinToken,role:'join'}};
@@ -28,6 +28,11 @@ test('default policy and curated names are returned without exposing joined team
   assert.deepEqual(event.snapshot.event.teamNaming, settings());
   const before = await invite(event);
   assert(before.joinOptions.names.length >= 50);
+  assert(before.joinOptions.names.includes('Silent Knights'));
+  assert(!before.joinOptions.names.includes('Bright Sparks'));
+  const other = await invite(await create(undefined, 'scavenger'));
+  assert(other.joinOptions.names.includes('Bright Sparks'));
+  assert(!other.joinOptions.names.includes('Silent Knights'));
   assert.equal(new Set(before.joinOptions.names.map(n=>n.toLowerCase())).size,before.joinOptions.names.length);
   assert.equal(before.joinOptions.spotsRemaining,20);
   const response = await join(event,{name:'My private custom identity',nameSource:'custom'});
@@ -41,6 +46,28 @@ test('default policy and curated names are returned without exposing joined team
   assert(!JSON.stringify(after).includes(team.id));
 });
 
+test('each game supplies its own choices, random assignments and backup names', async () => {
+  for (const [id, first] of Object.entries({
+    'scavenger':'Cart Crew', 'creation':'Trail Blazers', 'christmas':'Star Chasers',
+    'scripture-detectives':'Verse Trackers', 'scripture-freeze-frames':'Scene Stealers',
+  })) {
+    const event = await create(settings({allowCustom:false}), id);
+    const {names} = (await invite(event)).joinOptions;
+    assert.equal(names[0], first);
+    assert.equal(new Set(names).size, 50);
+    const chosen = await join(event,{name:first,nameSource:'suggested'});
+    assert.equal(chosen.status,200);
+    assert(!(await invite(event)).joinOptions.names.includes(first));
+
+    const automatic = await create(settings({pool:'selected', names:[first],assignment:'random',allowCustom:false}), id);
+    const assigned = await join(automatic,{name:'',nameSource:'random'});
+    assert.equal((await assigned.json()).snapshot.team.name,first);
+    assert.deepEqual((await invite(automatic)).joinOptions.names,names.slice(1));
+    const extra = await join(automatic,{name:'',nameSource:'random'});
+    assert(names.slice(1).includes((await extra.json()).snapshot.team.name));
+  }
+});
+
 test('selected pools enforce policy and replenish only when exhausted', async () => {
   const event = await create(settings({pool:'selected',names:['Silver Kites'],allowCustom:false}));
   assert.deepEqual((await invite(event)).joinOptions.names,['Silver Kites']);
@@ -51,6 +78,7 @@ test('selected pools enforce policy and replenish only when exhausted', async ()
   assert.equal(first.status,200,await first.clone().text());
   assert.equal((await first.json()).snapshot.team.name,'Silver Kites');
   const fresh = await invite(event);
+  assert(fresh.joinOptions.names.includes('Star Chasers'));
   assert(fresh.joinOptions.names.length >= 50);
   assert(!fresh.joinOptions.names.includes('Silver Kites'));
   const second = await join(event,{name:fresh.joinOptions.names[0],nameSource:'suggested'});
@@ -62,8 +90,8 @@ test('concurrent name claims reserve one normalized name and failed claims can r
   const event = await create();
   const firstToken = token(), secondToken = token();
   const responses = await Promise.all([
-    join(event,{name:'Bright Sparks',nameSource:'suggested',token:firstToken}),
-    join(event,{name:'  BRIGHT   SPARKS ',nameSource:'suggested',token:secondToken}),
+    join(event,{name:'Star Chasers',nameSource:'suggested',token:firstToken}),
+    join(event,{name:'  STAR   CHASERS ',nameSource:'suggested',token:secondToken}),
   ]);
   assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);
   const failedToken = responses[0].status === 409 ? firstToken : secondToken;
@@ -72,7 +100,7 @@ test('concurrent name claims reserve one normalized name and failed claims can r
   const rows = (await db.prepare('SELECT name_key, path_id FROM teams WHERE event_id = ?').bind(event.access.eventId).all()).results;
   assert.equal(rows.length,2); assert.equal(new Set(rows.map(r=>r.name_key)).size,2);
   assert.deepEqual(rows.map(r=>r.path_id).sort(),['A','B']);
-  assert.equal((await join(event,{name:'Ｂｒｉｇｈｔ Ｓｐａｒｋｓ',nameSource:'custom'})).status,409);
+  assert.equal((await join(event,{name:'Ｓｔａｒ Ｃｈａｓｅｒｓ',nameSource:'custom'})).status,409);
 });
 
 test('twenty simultaneous random joins get unique names and balanced paths even with one selected name', async () => {
@@ -85,6 +113,8 @@ test('twenty simultaneous random joins get unique names and balanced paths even 
   const teams = await Promise.all(responses.map(async r=>(await r.json()).snapshot.team));
   assert.equal(new Set(teams.map(t=>t.name)).size,20);
   assert(teams.some(t=>t.name==='First Finders'));
+  const christmas = (await invite(await create())).joinOptions.names;
+  assert(teams.every(t=>t.name==='First Finders' || christmas.includes(t.name)));
   const counts = [...'ABCDEF'].map(path=>teams.filter(t=>t.pathId===path).length);
   assert(Math.max(...counts)-Math.min(...counts)<=1,JSON.stringify(counts));
   assert.deepEqual((await invite(event)).joinOptions,{names:[],spotsRemaining:0});

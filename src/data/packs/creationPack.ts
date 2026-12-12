@@ -279,6 +279,27 @@ const bonusArt: GamePack['bonusArt'] = {
 
 export const creationPack: GamePack = {
   id: 'creation',
+  naming: {
+    label: 'Nature names',
+    titles: [
+      'Signs of Creation', 'Signs of the Creator', 'The Wonder Walk', 'Small Wonders',
+      'Under One Sky', 'Let There Be Light', 'The Nature Photo Hunt', 'Footprints of Creation',
+      'From Seed to Sky', 'Out on the Trail', 'A World of Wonder', 'Look a Little Closer',
+      'All Things Denote', 'Wild About Creation', 'The Great Outdoors', 'The Living Earth',
+    ],
+    teams: [
+      'Trail Blazers', 'Wildflowers', 'River Otters', 'Golden Eagles', 'Mountain Goats',
+      'The Fireflies', 'Team Redwood', 'Rock Hoppers', 'Sun Chasers', 'Pinecone Patrol',
+      'The Hummingbirds', 'Creek Crew', 'Cloud Watchers', 'Mighty Oaks', 'The Foxes',
+      'Aspen Grove', 'Sky Scouts', 'Bumblebees', 'The Acorns', 'Forest Friends',
+      'Storm Chasers', 'The Badgers', 'Moss Bosses', 'The Silver Owls', 'Team Sunrise',
+      'Busy Beavers', 'The Evergreens', 'Wind Riders', 'Canyon Crew', 'The Muddy Boots',
+      'Snow Leopards', 'The Seedlings', 'Blue Jays', 'The Sunflowers', 'Summit Seekers',
+      'Glacier Guides', 'The Ant Colony', 'The Tide Pools', 'The Stargazers', 'Team Thunder',
+      'The Sandstones', 'The Dragonflies', 'Pebble Pals', 'The Dandelions', 'Rainbow Rangers',
+      'The Black Bears', 'The Leaf Peepers', 'Cloud Nine', 'The Grasshoppers', 'The Waterfalls',
+    ],
+  },
   library: { summary: 'Head outside and discover signs of the Creator.', label: 'Nature & wonder', color: '#2FBF71', soft: '#DFF6E9' },
   title: 'Creation Quest',
   tagline: 'Gospel Truths in the Outdoors · Youth Activity',

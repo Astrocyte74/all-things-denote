@@ -250,7 +250,7 @@ function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-paper overflow-x-hidden">
+    <div className="min-h-screen bg-paper overflow-x-clip">
       {reviewRoute ? (
         <Suspense fallback={<p role="status" className="p-8 text-center font-display text-2xl">Opening group events…</p>}>
         <SharedReview
@@ -285,8 +285,7 @@ function App() {
           onBack={() => setAppState('game')}
           initialPathId={selectedPathId}
           teamName={teamNameInput} onTeamNameChange={handleTeamNameChange}
-          paths={pack.paths}
-          categories={pack.categories}
+          pack={pack}
         />
       )}
 
@@ -359,8 +358,7 @@ function App() {
                   isVisible={true}
                   initialPathId={selectedPathId}
                   teamName={teamNameInput} onTeamNameChange={handleTeamNameChange}
-                  paths={pack.paths}
-                  categories={pack.categories}
+                  pack={pack}
                 />
               </div>
             </div>

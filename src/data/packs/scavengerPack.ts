@@ -61,6 +61,27 @@ const bonusArt: GamePack['bonusArt'] = {
 
 export const scavengerPack: GamePack = {
   id: 'scavenger',
+  naming: {
+    label: 'Store hunt names',
+    titles: [
+      'The Great Aisle Hunt', 'Hidden in Plain Sight', 'Shelf Discovery', 'The Good Find',
+      'A Cart Full of Clues', 'Beyond the Price Tag', 'Lessons in the Aisles', 'The Grocery Quest',
+      'Faith on the Shelf', 'Fifteen Finds', 'Aisle by Aisle', 'Everyday Parables',
+      'The Store Photo Hunt', 'What’s in the Basket?', 'Worth More Than Gold', 'The Checkout Challenge',
+    ],
+    teams: [
+      'Cart Crew', 'Aisle Spies', 'Shelf Sleuths', 'Cereal Squad', 'Bargain Hunters',
+      'Snack Pack', 'The Good Finds', 'Basket Brigade', 'Price Check', 'Bright Sparks',
+      'The Bagels', 'Coupon Crew', 'Shelf Control', 'The Trail Mix', 'Produce Patrol',
+      'The Bread Bunch', 'Top Shelf', 'Team Tangerine', 'Tag Trackers', 'Checkout Champs',
+      'Pasta Pals', 'The Shopping List', 'The Cool Beans', 'List Legends', 'Trolley Team',
+      'The Pickles', 'Window Shoppers', 'The Apples', 'The Label Readers', 'Hidden Gems',
+      'Spice Squad', 'Aisle Be There', 'The Sweet Peas', 'Box Tops', 'The Daily Bread',
+      'Granola Gang', 'The Barcodes', 'Fruit Detectives', 'The Lucky Lemons', 'Team Popcorn',
+      'The Cartographers', 'The Muffin Makers', 'The Special Offers', 'The Grapes', 'Team Pretzel',
+      'The Snap Peas', 'The Baker’s Dozen', 'The Price Tags', 'The Doughnuts', 'The Deal Finders',
+    ],
+  },
   library: { summary: 'See familiar shelves through someone else’s eyes.', label: 'Everyday discoveries', color: '#FFB020', soft: '#FFF4D9' },
   title: 'Scavenger Hunt',
   tagline: 'Gospel Analogies · Youth Activity',

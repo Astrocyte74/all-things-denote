@@ -9,6 +9,12 @@ with [defineThemePack](defineThemePack.ts). Follow those types if this guide and
 the code ever differ. Working examples are [Christmas](christmasPack.ts) and
 [Scripture Detectives](scriptureDetectivesPack.ts).
 
+For group setup, the optional `naming` field holds a short list label, event
+titles and team names. See the Christmas pack for an example. Use short,
+distinct names that a leader can call out. The first title and first five
+team names are the quick picks. The current games have 16 titles and 50 names
+each. Omit the field to use the shared suggestions.
+
 ## 1. Content brief
 
 Copy and fill in this brief. Plain English is enough; the implementing agent

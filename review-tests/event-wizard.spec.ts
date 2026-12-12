@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PACKS } from '../src/data/packs';
+import { PACKS, getPackById } from '../src/data/packs';
 import { eventNameSuggestions, shuffledSuggestions } from '../src/lib/eventNames';
-import { TEAM_NAME_IDEAS, teamNameKey } from '../src/lib/teamNaming';
+import { TEAM_NAME_IDEAS, teamNameIdeas, teamNameKey } from '../src/lib/teamNaming';
 
 const API = 'http://127.0.0.1:8788';
 type EventFixture = {access:{eventId:string;token:string};snapshot:{joinToken:string;event:{title:string}}};
@@ -50,29 +50,31 @@ test('wizard preserves choices, previews games, refreshes ideas, and creates the
   await page.screenshot({path:info.outputPath('wizard-name-phone.png'),fullPage:true});
   await input.press('Enter');await expect(page.getByRole('heading',{name:'Team names',exact:true})).toBeVisible();
   expect(creations).toBe(0);
-  await expect(page.getByRole('radio',{name:/^Allow all/})).toBeChecked();
+  await expect(page.getByRole('radio',{name:'Teams choose'})).toBeChecked();
+  await expect(page.getByRole('radio',{name:'Christmas names'})).toBeChecked();
+  await expect(page.getByText('Star Chasers',{exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath('wizard-default-phone.png'),fullPage:true});
-  await page.getByRole('radio',{name:/^Customize/}).locator('..').click();
-  await page.getByRole('radio',{name:'Random',exact:true}).locator('..').click();
+  await page.getByRole('radio',{name:'Assign randomly',exact:true}).locator('..').click();
   await expect(page.getByRole('switch',{name:'Teams can type their own name',exact:true})).not.toBeChecked();
   // An explicit permission survives assignment changes and leaving this step.
   await page.getByRole('switch',{name:'Teams can type their own name',exact:true}).click();
   await page.getByRole('radio',{name:'Teams choose',exact:true}).locator('..').click();
-  await page.getByRole('radio',{name:'Random',exact:true}).locator('..').click();
+  await page.getByRole('radio',{name:'Assign randomly',exact:true}).locator('..').click();
   await expect(page.getByRole('switch',{name:'Teams can type their own name',exact:true})).toBeChecked();
-  await page.getByRole('radio',{name:'Only names I pick',exact:true}).locator('..').click();
+  await page.getByRole('radio',{name:'My list',exact:true}).locator('..').click();
   const create=page.getByRole('button',{name:'Create event & show QR',exact:true});
   await expect(create).toBeDisabled();
-  await page.getByRole('button',{name:'Bright Sparks',exact:true}).click();
+  await page.getByRole('button',{name:'Star Chasers',exact:true}).click();
   await page.getByRole('textbox',{name:'Add your own name',exact:true}).fill('Our Explorers');
+  await expect(create).toBeDisabled();
   await page.getByRole('textbox',{name:'Add your own name',exact:true}).press('Enter');
   expect(creations).toBe(0);
   await expect(page.getByRole('button',{name:'Remove Our Explorers',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Back',exact:true}).click();
   await page.getByRole('button',{name:'Next',exact:true}).click();
-  await expect(page.getByRole('radio',{name:'Random',exact:true})).toBeChecked();
+  await expect(page.getByRole('radio',{name:'Assign randomly',exact:true})).toBeChecked();
   await page.getByRole('radio',{name:'Teams choose',exact:true}).locator('..').click();
-  await page.getByRole('radio',{name:'Random',exact:true}).locator('..').click();
+  await page.getByRole('radio',{name:'Assign randomly',exact:true}).locator('..').click();
   await expect(page.getByRole('switch',{name:'Teams can type their own name',exact:true})).toBeChecked();
   await page.getByRole('switch',{name:'Teams can type their own name',exact:true}).click();
   await expect(page.getByRole('button',{name:'Remove Our Explorers',exact:true})).toBeVisible();
@@ -81,13 +83,142 @@ test('wizard preserves choices, previews games, refreshes ideas, and creates the
   await create.click();const response=await responsePromise;expect(response.status()).toBe(201);
   const event=await response.json();created.push(event);
   expect(event.snapshot.event.packId).toBe('christmas');
-  expect(event.snapshot.event.teamNaming).toEqual({pool:'selected',names:['Bright Sparks','Our Explorers'],assignment:'random',allowCustom:false});
+  expect(event.snapshot.event.teamNaming).toEqual({pool:'selected',names:['Star Chasers','Our Explorers'],assignment:'random',allowCustom:false});
   const inviteDialog = page.getByRole('dialog', {name: 'Invite QR code'});
   await expect(inviteDialog.getByRole('img', {name:/QR code to join/})).toBeInViewport({ratio:1});
   await inviteDialog.getByRole('button', {name:'Close QR code'}).click();
   await expect(page.getByRole('heading',{name:'Our own November adventure',exact:true})).toBeVisible();
   await expect(page.getByRole('img',{name:/QR code to join/})).toBeVisible();
   expect(creations).toBe(1);
+});
+
+test('changing games updates automatic picks and keeps the leader’s edits', async ({page}, info) => {
+  await page.goto('./');
+  const button = (name:string) => page.getByRole('button',{name,exact:true});
+  const select = (name:string) => page.getByRole('radio',{name,exact:true}).locator('..').click();
+  const picks = page.getByRole('list',{name:'Selected names'}).getByRole('button');
+  await button('Start an event').click();
+  for (const pack of PACKS) {
+    const {teams,titles,label} = pack.naming!;
+    await page.getByRole('radio',{name:new RegExp(pack.title)}).locator('..').click();
+    await button('Next').click();
+    await expect(page.getByRole('textbox',{name:'Event name'})).toHaveValue(titles[0]);
+    const ideas = page.getByRole('list',{name:'Ideas'}).getByRole('button');
+    expect((await ideas.allTextContents()).every(t=>titles.includes(t))).toBeTruthy();
+    await button('Next').click();
+    if (pack !== PACKS[0]) {
+      expect(await picks.allTextContents()).toEqual(teams.slice(0,5));
+      await select(label);
+    }
+    await expect(page.getByRole('radio',{name:label})).toBeChecked();
+    await expect(page.getByText(teams[0],{exact:true})).toBeVisible();
+    await noOverflow(page);
+    await page.screenshot({path:info.outputPath(pack.id+'-names.png')});
+    await select('My list');
+    if (pack === PACKS[0]) await button('Pick 5 for me').click();
+    expect(await picks.allTextContents()).toEqual(teams.slice(0,5));
+    if (pack !== PACKS[PACKS.length - 1]) {
+      await button('Back').click();
+      await button('Back').click();
+    }
+  }
+  const add = page.getByRole('textbox',{name:'Add your own name'});
+  await add.fill('Youth Group');
+  await add.press('Enter');
+  await button('Back').click();
+  await button('Back').click();
+  await page.getByRole('radio',{name:/Christmas/}).locator('..').click();
+  await button('Next').click();
+  await button('Next').click();
+  await expect(button('Remove Youth Group')).toBeVisible();
+});
+
+test('Christmas offers five ready-to-use names and an extra team can still join', async ({page,baseURL}) => {
+  await page.route(`${API}/events`,route=>route.continue({headers:{...route.request().headers(),'CF-Connecting-IP':crypto.randomUUID()}}));
+  await page.goto('./');
+  const button = (name:string) => page.getByRole('button',{name,exact:true});
+  const select = (name:string) => page.getByRole('radio',{name,exact:true}).locator('..').click();
+  await button('Start an event').click();
+  await page.getByRole('radio',{name:/Christmas/}).locator('..').click();
+  await button('Next').click();
+  await expect(page.getByRole('textbox',{name:'Event name'})).toHaveValue('Christmas Star Hunt');
+  await button('Next').click();
+  await expect(button('Create event & show QR')).toBeInViewport({ratio:1});
+  await expect(page.getByRole('switch',{name:'Teams can type their own name'})).toBeChecked();
+  await button('See all 50').click();
+  await expect(page.getByText('Holly Rollers',{exact:true})).toBeVisible();
+  await select('My list');
+  await expect(page.getByRole('switch',{name:'Teams can type their own name'})).not.toBeChecked();
+  await button('Pick 5 for me').click();
+  const list = page.getByRole('list',{name:'Selected names'}).getByRole('button');
+  expect(await list.allTextContents()).toEqual(teamNameIdeas(getPackById('christmas')).slice(0,5));
+  await button('Shuffle 5').click();
+  const names = await list.allTextContents();
+  expect(names).toHaveLength(5);
+  expect(names.every(n=>teamNameIdeas(getPackById('christmas')).slice(5).includes(n))).toBeTruthy();
+  await select('Christmas names');
+  await select('My list');
+  expect(await list.allTextContents()).toEqual(names);
+  const response = page.waitForResponse(r=>r.url()===`${API}/events`&&r.request().method()==='POST');
+  await button('Create event & show QR').click();
+  const event=await (await response).json();created.push(event);
+  await page.goto(`${baseURL}#event=${event.access.eventId}&join=${event.snapshot.joinToken}`);
+  await expect(page.getByRole('radio')).toHaveCount(5);
+  await expect(button('Use my own name')).toHaveCount(0);
+  const url = `${API}/events/${event.access.eventId}`;
+  const headers = {Authorization:`Bearer ${event.snapshot.joinToken}`};
+  const joins = await Promise.all(names.map(name=>page.request.post(`${url}/teams`, {headers,
+    data:{name,nameSource:'suggested',token:Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')}})));
+  expect(joins.every(r=>r.ok())).toBeTruthy();
+  await page.reload();
+  await expect(page.getByRole('radio')).toHaveCount(6);
+  await page.getByRole('radio').first().locator('..').click();
+  await submitJoin(page).click();
+  await expect(button('Start the hunt on Path F')).toBeVisible();
+  const teams=(await state(page,event)).teams;
+  expect(new Set(teams.map((t:{name:string})=>t.name)).size).toBe(6);
+  expect(teams.every((t:{name:string})=>teamNameIdeas(getPackById('christmas')).includes(t.name))).toBeTruthy();
+});
+
+test('a team can find any name on a longer leader list in one tap', async ({page,baseURL}) => {
+  const names = teamNameIdeas(getPackById('christmas')).slice(0,10);
+  const {invite} = await eventFor(page,baseURL!,{pool:'selected',names,assignment:'choose',allowCustom:false});
+  await page.goto(invite);
+  await expect(page.getByRole('radio')).toHaveCount(6);
+  await page.getByRole('button',{name:'Show all 10 names'}).click();
+  await expect(page.getByRole('radio')).toHaveCount(10);
+  await page.getByRole('radio',{name:names[9]}).locator('..').click();
+  await submitJoin(page).click();
+  await expect(page.getByRole('button',{name:'Start the hunt on Path A'})).toBeVisible();
+});
+
+test('an open invite drops taken names and warns when a highlighted name is claimed', async ({page,baseURL}) => {
+  const names = ['Star Chasers','Silent Knights','Cocoa Crew','Sleigh Squad'];
+  const {event,invite} = await eventFor(page,baseURL!,{pool:'selected',names,assignment:'choose',allowCustom:false});
+  const claim = async (name:string) => {
+    const result = await page.request.post(`${API}/events/${event.access.eventId}/teams`, {
+      headers:{Authorization:`Bearer ${event.snapshot.joinToken}`},
+      data:{name,nameSource:'suggested',token:Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')},
+    });
+    expect(result.ok()).toBeTruthy();
+  };
+  await page.goto(invite);
+  const option = (name:string) => page.getByRole('radio',{name,exact:true});
+  await option(names[0]).locator('..').click();
+  await claim(names[1]);
+  await expect(option(names[1])).toHaveCount(0);
+  await expect(option(names[0])).toBeChecked();
+  await claim(names[0]);
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await expect(option(names[0])).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText('just taken');
+  // The list must keep updating while the warning is visible.
+  await claim(names[3]);
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await expect(option(names[3])).toHaveCount(0);
+  await option(names[2]).locator('..').click();
+  await submitJoin(page).click();
+  await expect(page.getByRole('button',{name:'Start the hunt on Path D'})).toBeVisible();
 });
 
 test('two phones claiming one name recover with fresh names, automatic paths and direct hunt entry',async({page,browser,baseURL},info)=>{

@@ -34,7 +34,7 @@ const settingsOf = (event: ReviewEvent): Settings => ({ title: event.title, nami
 const draftFrom = (event: ReviewEvent): Draft => {
   const naming = namingOf(event);
   // An own-name setting that differs from its mode's default was a deliberate choice.
-  return { title: event.title, naming, customEdited: naming.allowCustom !== defaultAllowCustom(naming.assignment), autoUpload: autoUploadOf(event) };
+  return { title: event.title, naming, customEdited: naming.allowCustom !== defaultAllowCustom(naming), autoUpload: autoUploadOf(event) };
 };
 const sameSettings = (a: Settings, b: Settings) =>
   a.title.replace(/\s+/g, ' ').trim() === b.title.replace(/\s+/g, ' ').trim()
@@ -52,6 +52,7 @@ export function EventSettingsDialog({ access, event, pack, onClose, onSaved, ref
   const [draft, setDraft] = useState<Draft>(() => draftFrom(event));
   // The settings this draft started from (changes when the leader resolves a conflict).
   const [base, setBase] = useState(() => ({ revision: revisionOf(event), ...settingsOf(event) }));
+  const [pendingName, setPendingName] = useState('');
   const [formKey, setFormKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,12 +66,13 @@ export function EventSettingsDialog({ access, event, pack, onClose, onSaved, ref
   const stale = latestRevision !== base.revision;
   const cleanTitle = draft.title.replace(/\s+/g, ' ').trim();
   const dirty = !sameSettings(draft, base);
-  const problem = !cleanTitle ? 'Give your event a name.' : teamNamingProblem(draft.naming);
+  const problem = !cleanTitle ? 'Give your event a name.' : teamNamingProblem(draft.naming, pendingName);
 
   const useLatest = () => {
     setDraft(draftFrom(event));
     setBase({ revision: latestRevision, ...settingsOf(event) });
-    setFormKey(k => k + 1); // remount the naming controls so their open/closed state matches
+    setPendingName('');
+    setFormKey(k => k + 1);
     setError(null);
     setConflictReported(false);
     heading.current?.focus();
@@ -143,7 +145,7 @@ export function EventSettingsDialog({ access, event, pack, onClose, onSaved, ref
                   Another leader changed these settings while you were editing.
                 </p>
                 <p className="mt-1.5 text-sm font-semibold text-ink/75">
-                  Their version: <strong className="text-ink">“{event.title}”</strong> · {describeTeamNaming(namingOf(event))} · photos sent as teams go {autoUploadOf(event) ? 'on' : 'off'}
+                  Their version: <strong className="text-ink">“{event.title}”</strong> · {describeTeamNaming(namingOf(event), pack)} · photos sent as teams go {autoUploadOf(event) ? 'on' : 'off'}
                 </p>
                 <p className="mt-1 text-sm font-semibold text-ink/75">Your edits are kept below until you choose.</p>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -202,6 +204,9 @@ export function EventSettingsDialog({ access, event, pack, onClose, onSaved, ref
             </p>
             <TeamNamingStep
               key={formKey}
+              pack={pack}
+              pendingName={pendingName}
+              onPendingName={setPendingName}
               value={draft.naming}
               onChange={naming => { setDraft(d => ({ ...d, naming })); setError(null); }}
               customPermissionEdited={draft.customEdited}

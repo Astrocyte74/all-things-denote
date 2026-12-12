@@ -38,6 +38,33 @@ async function capture(page: Page, width = 640, height = 480) {
   await expect.poll(async () => (await photos(page)).length).toBe(count + 1);
 }
 
+test('device play offers optional themed suggestions offline and preserves typed names', async ({page}, info) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: /Play on this device/ }).click();
+  await page.getByRole('button', { name: 'Christmas', exact: true }).click();
+  await page.getByRole('button', { name: 'Start the hunt', exact: true }).click();
+  const input = page.getByRole('textbox', { name: /Team name/ });
+  await expect(input).toHaveValue('');
+  await expect(input).toHaveAttribute('placeholder','e.g. Star Chasers');
+  await page.context().setOffline(true);
+  await input.fill('Our name');
+  await page.getByRole('button',{name:'Show name ideas'}).click();
+  const choices = page.getByRole('group',{name:'Team name ideas'}).getByRole('button');
+  await expect(choices).toHaveCount(4);
+  const first = await choices.allTextContents();
+  expect(first.every(n=>christmasPack.naming!.teams.includes(n))).toBeTruthy();
+  await page.getByRole('button',{name:'More names'}).click();
+  const next = await choices.allTextContents();
+  expect(next.every(n=>christmasPack.naming!.teams.includes(n) && !first.includes(n))).toBeTruthy();
+  await expect(input).toHaveValue('Our name');
+  await choices.first().click();
+  await expect(input).toHaveValue(next[0]);
+  await page.screenshot({path:info.outputPath('offline-names.png'),animations:'disabled',scale:'css'});
+  await page.getByRole('button',{name:'Hide name ideas'}).click();
+  await expect(input).toHaveValue(next[0]);
+  await page.context().setOffline(false);
+});
+
 test('names persist, label new JPEGs and exports, and never relabel older photos', async ({ page }, info) => {
   await page.addInitScript(() => {
     const original = CanvasRenderingContext2D.prototype.fillText;

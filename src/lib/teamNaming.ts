@@ -1,3 +1,5 @@
+import type { GamePack } from '../types';
+
 /** Shared content and policy helpers. Safe to import in the browser and Worker. */
 export interface TeamNamingSettings {
   pool: 'all' | 'selected';
@@ -29,12 +31,17 @@ export const TEAM_NAME_IDEAS: readonly string[] = [
   'The Storytellers', 'The Discoverers', 'Steady Steps', 'Team Possibility',
 ];
 
+export function teamNameIdeas(pack: GamePack): readonly string[] {
+  return pack.naming?.teams ?? TEAM_NAME_IDEAS;
+}
+
 export function teamNameKey(name: string): string {
   return name.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 /** Selected names last until used; a small pool never prevents another team joining. */
-export function availableTeamNames(settings: TeamNamingSettings, usedNames: readonly string[]): string[] {
+export function availableTeamNames(settings: TeamNamingSettings, usedNames: readonly string[], pack: GamePack): string[] {
+  const ideas = teamNameIdeas(pack);
   const used = new Set(usedNames.map(teamNameKey));
   const uniqueAvailable = (names: readonly string[]) => {
     const seen = new Set(used);
@@ -45,7 +52,7 @@ export function availableTeamNames(settings: TeamNamingSettings, usedNames: read
       return true;
     });
   };
-  const pool = settings.pool === 'selected' ? settings.names : [...settings.names, ...TEAM_NAME_IDEAS];
+  const pool = settings.pool === 'selected' ? settings.names : [...settings.names, ...ideas];
   const remaining = uniqueAvailable(pool);
-  return remaining.length ? remaining : uniqueAvailable(TEAM_NAME_IDEAS);
+  return remaining.length ? remaining : uniqueAvailable(ideas);
 }

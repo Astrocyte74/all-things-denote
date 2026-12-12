@@ -1,4 +1,4 @@
-import { PACKS } from '../src/data/packs';
+import { getPackById, PACKS } from '../src/data/packs';
 import { availableTeamNames, DEFAULT_TEAM_NAMING, MAX_NAME_POOL, teamNameKey, type TeamNamingSettings } from '../src/lib/teamNaming';
 
 interface Env { DB: D1Database; PHOTOS: R2Bucket; ALLOWED_ORIGINS: string; WORKER_BUILD?: string }
@@ -129,7 +129,7 @@ async function snapshot(env: Env, auth: Auth) {
     const used = (await env.DB.prepare('SELECT name FROM teams WHERE event_id = ?').bind(auth.event.id).all<{ name: string }>()).results;
     const spotsRemaining = Math.max(0, MAX_TEAMS - used.length);
     // Reveal available choices, not joined team records, custom names, paths or photos.
-    return { ...result, joinOptions: { names: auth.event.closed || !spotsRemaining ? [] : availableTeamNames(result.event.teamNaming, used.map(team => team.name)), spotsRemaining } };
+    return { ...result, joinOptions: { names: auth.event.closed || !spotsRemaining ? [] : availableTeamNames(result.event.teamNaming, used.map(team => team.name), getPackById(auth.event.pack_id)), spotsRemaining } };
   }
   const all = auth.role === 'leader';
   const [teams, photos, counters] = await env.DB.batch([
@@ -205,7 +205,7 @@ async function joinEvent(request: Request, env: Env, auth: Auth) {
       team = used.find(item => item.token_hash === digest) ?? null;
       if (team) break;
       if (used.length >= MAX_TEAMS) throw new HttpError(409, 'This event has reached its 20-team limit.');
-      const available = availableTeamNames(settings, used.map(item => item.name));
+      const available = availableTeamNames(settings, used.map(item => item.name), getPackById(auth.event.pack_id));
       const suggestion = available.find(name => teamNameKey(name) === teamNameKey(requestedName));
       // Legacy clients have no source field. Their supplied names still follow the event policy.
       const source = input.nameSource ?? (settings.assignment === 'random' ? 'random' : suggestion ? 'suggested' : 'custom');
