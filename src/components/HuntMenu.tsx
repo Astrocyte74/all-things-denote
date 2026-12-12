@@ -10,6 +10,7 @@ import { PhotoAutoSendContent } from './shared-review/PhotoAutoSendControl';
 interface HuntMenuProps {
   triggerRef: RefObject<HTMLButtonElement | null>;
   photoCount: number;
+  finished?: boolean;
   onGallery: () => void;
   onChecklist?: () => void;
   eventHunt?: EventHunt | null;
@@ -31,7 +32,7 @@ function EventHuntMenu(props: HuntMenuProps & { hunt: EventHunt }) {
   return <HuntMenuContents {...props} photoSharing={photoSharing} />;
 }
 
-function HuntMenuContents({ triggerRef, photoCount, onGallery, onChecklist, eventHunt, onEvent, onEditTeam, onStartOver, onHome, photoSharing }: HuntMenuProps & { photoSharing?: PhotoAutoSendState }) {
+function HuntMenuContents({ finished, triggerRef, photoCount, onGallery, onChecklist, eventHunt, onEvent, onEditTeam, onStartOver, onHome, photoSharing }: HuntMenuProps & { photoSharing?: PhotoAutoSendState }) {
   const sharingStatus = photoSharing ? photoSharingStatus(photoSharing) : null;
   const needsAttention = sharingStatus?.tone === 'error';
   const attentionId = useId();
@@ -47,6 +48,13 @@ function HuntMenuContents({ triggerRef, photoCount, onGallery, onChecklist, even
   useLayoutEffect(() => { if (open && more) back.current?.focus(); }, [open, more]);
 
   return <>
+    {finished && photoSharing && sharingStatus && (
+      <button type="button" onClick={() => setSharing(true)}
+        className={`mr-auto min-h-11 min-w-0 rounded-xl border-2 border-ink px-3 py-1 text-left text-sm font-extrabold ${needsAttention ? 'bg-coral-soft' : photoSharing.pending ? 'bg-sun-soft' : 'bg-sky-soft'}`}>
+        <span className="flex items-center gap-1"><CloudUpload className="h-4 w-4" /> Photo sharing</span>
+        <span role="status" className="block text-xs">{sharingStatus.text}</span>
+      </button>
+    )}
     <DropdownMenu.Root open={open} onOpenChange={value => { setOpen(value); if (!value) setMore(false); }}>
       <DropdownMenu.Trigger asChild>
         <button ref={triggerRef} aria-label="Hunt menu" aria-describedby={needsAttention ? attentionId : undefined} className="relative btn-3d btn-white inline-flex min-h-11 flex-shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-extrabold text-ink">

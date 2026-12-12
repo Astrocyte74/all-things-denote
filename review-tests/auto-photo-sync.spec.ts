@@ -220,3 +220,64 @@ test('a photo that cannot fit the remaining space can be retried after a smaller
   await page.getByRole('button', {name:'Retry', exact:true}).click();
   await expect.poll(async () => (await state(request, event.access)).photos.map((photo: {challengeNumber:number}) => photo.challengeNumber)).toEqual([1,2]);
 });
+
+test('five phones join together, one finishes offline and catches up without duplicate photos', async ({ page, browser, request, baseURL }, info) => {
+  const event = await make(request, baseURL!);
+  const contexts = await Promise.all(Array.from({ length: 5 }, () => browser.newContext({ viewport: { width: 360, height: 720 } })));
+  try {
+    await page.goto(event.leader + '&show=invite');
+    const qr = page.getByRole('dialog', { name: 'Invite QR code' });
+    await expect(qr).toContainText('0 teams joined');
+    const phones = await Promise.all(contexts.map(context => context.newPage()));
+    const names = ['Rocky Road', 'Bluebirds', 'Mountain Goats', 'Orchard Crew', 'Fireflies'];
+    await Promise.all(phones.map(async (phone, i) => {
+      await phone.goto(event.invite);
+      await phone.getByRole('button', { name: 'Use my own name' }).click();
+      await phone.getByPlaceholder(/Lost Sheep/).fill(names[i]);
+    }));
+    await Promise.all(phones.map(async phone => {
+      await phone.getByRole('button', { name: 'Join & start hunt' }).click();
+      await phone.getByRole('button', { name: /Start the hunt on Path/ }).click();
+      await expect(phone.getByRole('button', { name: 'Hunt menu' })).toBeVisible();
+      await phone.evaluate(() => navigator.serviceWorker.ready);
+    }));
+    await expect(qr).toContainText('5 teams joined');
+    await page.screenshot({path:info.outputPath('five-joined.png')});
+    await qr.getByRole('button', { name: 'Close QR code' }).click();
+    const first = phones[0];
+    await contexts[0].setOffline(true);
+    await Promise.all(phones.map(phone => capture(phone)));
+    await expect.poll(async () => (await state(request, event.access)).photos.length).toBe(4);
+    for (let i = 1; i < 12; i++) {
+      await first.getByRole('button', { name: 'Next clue', exact: true }).click();
+      await first.getByRole('button', { name: 'Mark as done', exact: true }).click();
+    }
+    await expect(first.getByRole('heading', { name: 'Hunt complete!' })).toBeVisible();
+    await expect(first.getByText('Offline · 1 photo update waiting')).toBeInViewport();
+    await first.screenshot({path:info.outputPath('waiting-at-finish.png')});
+    await contexts[0].setOffline(false);
+    await expect(first.getByText('On · all caught up')).toBeVisible();
+    await expect.poll(async () => (await state(request,event.access)).teams.find((t:{name:string}) => t.name === names[0]).progress?.completedChallengeIds.length).toBe(12);
+    const { teams, photos } = await state(request, event.access);
+    expect(teams).toHaveLength(5);
+    expect(new Set(teams.map((team:{pathId:string}) => team.pathId)).size).toBe(5);
+    expect(photos).toHaveLength(5);
+    for (const team of teams) {
+      expect(photos.find((photo:{teamId:string}) => photo.teamId === team.id)?.teamName).toBe(team.name);
+    }
+    await refresh(page);
+    await expect(page.getByRole('list', {name:'Teams',exact:true})).toContainText('All clues done');
+    await page.setViewportSize({width:375,height:812});
+    await page.getByRole('button', {name:/Team progress ↓/}).click();
+    await expect(page.getByRole('list', {name:'Teams',exact:true})).toBeInViewport({ ratio: 1 });
+    await page.screenshot({path:info.outputPath('five-teams.png')});
+    await page.getByRole('button', {name:/Compare photos ↓/}).click();
+    const compare = page.getByRole('heading', {name:'Compare by clue'});
+    await expect.poll(() => compare.evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(24);
+    await expect(compare).toBeInViewport({ratio: 1});
+    await page.screenshot({path:info.outputPath('five-compare.png')});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  } finally {
+    await Promise.all(contexts.map(context => context.close()));
+  }
+});

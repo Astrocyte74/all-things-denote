@@ -62,7 +62,7 @@ export function startPhotoStatusSync() {
           }
         } catch (error) {
           if (error instanceof ReviewError && [401, 403, 404, 410].includes(error.status)) rejected.add(setting.huntId);
-          break; // Retry network failures next interval, without interrupting play.
+          if (!(error instanceof ReviewError) || !error.status || error.status >= 500) break;
         }
       }
     } catch { refresh ||= force; /* Never report zero if IndexedDB is unavailable. */ }

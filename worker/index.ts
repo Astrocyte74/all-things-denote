@@ -135,11 +135,14 @@ async function snapshot(env: Env, auth: Auth) {
   const [teams, photos, counters] = await env.DB.batch([
     env.DB.prepare(`SELECT * FROM teams WHERE event_id = ?${all ? '' : ' AND id = ?'} ORDER BY joined_at, id`).bind(...(all ? [auth.event.id] : [auth.event.id, auth.team!.id])),
     env.DB.prepare(`SELECT * FROM photos WHERE event_id = ? AND ready = 1${all ? '' : ' AND team_id = ?'} ORDER BY challenge_number, uploaded_at, id`).bind(...(all ? [auth.event.id] : [auth.event.id, auth.team!.id])),
-    ...(all ? [env.DB.prepare('SELECT photo_bytes, photo_count FROM events WHERE id = ?').bind(auth.event.id)] : []),
+    all ? env.DB.prepare('SELECT photo_bytes, photo_count FROM events WHERE id = ?').bind(auth.event.id)
+      : env.DB.prepare('SELECT local_photo_id FROM photo_removals WHERE event_id = ? AND team_id = ?').bind(auth.event.id, auth.team!.id),
   ]);
   result.teams = (teams.results as unknown as TeamRow[]).map(teamView);
   result.photos = (photos.results as unknown as PhotoRow[]).map(photoView);
-  const usage = counters?.results[0] as Pick<EventRow, 'photo_bytes' | 'photo_count'> | undefined;
+  // Only a team's own picker needs to distinguish removals from new photos.
+  if (!all) return { ...result, removedPhotoIds: (counters.results as { local_photo_id: string }[]).map(row => row.local_photo_id) };
+  const usage = counters.results[0] as Pick<EventRow, 'photo_bytes' | 'photo_count'> | undefined;
   return usage ? {
     ...result, capacity: { usedBytes: usage.photo_bytes, maxBytes: MAX_EVENT_BYTES, usedPhotos: usage.photo_count, maxPhotos: MAX_PHOTOS },
   } : result;

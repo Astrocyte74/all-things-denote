@@ -50,7 +50,7 @@ export function FinishScreen({ packId, huntId, pathId, total, onReview, onPhotos
   }, []);
 
   return <>
-    <section className={`paper-dots relative px-4 pb-12 text-ink ${huntId ? "pt-40" : "pt-28"}`}>
+    <section className="paper-dots relative px-4 pb-12 pt-28 text-ink">
       <ConfettiBurst burstKey={1} />
       <div className="mx-auto max-w-3xl">
         <div className="text-center">
@@ -59,6 +59,11 @@ export function FinishScreen({ packId, huntId, pathId, total, onReview, onPhotos
           <h1 ref={heading} tabIndex={-1} className="mt-2 font-display text-5xl focus:outline-none">Hunt complete!</h1>
           <p className="mt-3 text-lg font-bold">You finished all {total} clues. Time to share what you found.</p>
         </div>
+
+        {huntId && onShareWithEvent && <div className="mt-5 rounded-2xl border-2 border-ink bg-sky-soft p-4 text-center">
+          <p className="text-sm font-bold">Keep this screen open and online until any waiting photos finish sending. Check the event to see what your leader received.</p>
+          <button onClick={onShareWithEvent} className="btn-3d btn-sky mt-3 min-h-12 rounded-2xl px-4 font-extrabold text-ink">Back to event &amp; send photos</button>
+        </div>}
 
         <div className="sticker-card mt-8 bg-sun-soft p-6">
           <h2 className="font-display text-2xl">One photo, one discovery</h2>
@@ -83,13 +88,13 @@ export function FinishScreen({ packId, huntId, pathId, total, onReview, onPhotos
           <button onClick={onReview} className="btn-3d btn-sky rounded-full px-6 py-3 font-bold text-ink">Review clues & connections</button>
           {photos.length > 0 && <button onClick={() => setGalleryOpen(true)} className="btn-3d btn-white rounded-full px-6 py-3 font-bold text-ink">Open photo gallery</button>}
         </div>
-        {onShareWithEvent && <div className="sticker-card mt-8 flex flex-col items-start gap-3 bg-sky-soft p-5 sm:flex-row sm:items-center">
+        {!huntId && onShareWithEvent && <div className="sticker-card mt-8 flex flex-col items-start gap-3 bg-sky-soft p-5 sm:flex-row sm:items-center">
           <span aria-hidden="true" className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl border-2 border-ink bg-sky shadow-sticker-sm"><Users className="h-6 w-6" strokeWidth={2.5} /></span>
           <div className="min-w-0 flex-1">
             <h2 className="font-display text-2xl">Compare with other teams</h2>
             <p className="text-sm font-semibold text-ink/75">Open the event to check which photos reached your leader and choose any others to send.</p>
           </div>
-          <button onClick={onShareWithEvent} className="btn-3d btn-sky inline-flex min-h-12 flex-shrink-0 items-center gap-2 rounded-full px-5 font-extrabold text-ink">{huntId ? "Back to event & send photos" : "Share with an event"}</button>
+          <button onClick={onShareWithEvent} className="btn-3d btn-sky inline-flex min-h-12 flex-shrink-0 items-center gap-2 rounded-full px-5 font-extrabold text-ink">Share with an event</button>
         </div>}
         {onReset && <div className="mt-10 border-t-2 border-dashed border-ink/20 pt-6 text-center">
           <p className="text-sm font-semibold text-ink/70">Playing again with a new group? Save your photos first.</p>

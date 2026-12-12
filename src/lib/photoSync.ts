@@ -69,7 +69,9 @@ export function startPhotoSync() {
         } else {
           // Check the event flag before spending mobile data on another JPEG.
           if (reopenAt !== undefined && (await fetchUploadStatus(settings.access, controller.signal)).closed) {
-            await finishPhotoJob(job, { failureScope: 'closed', error: current.error, attempts: current.attempts, nextAttempt: Date.now() + CLOSED_CHECK_MS });
+            const nextAttempt = Date.now() + CLOSED_CHECK_MS;
+            await finishPhotoJob(job, { failureScope: 'closed', error: current.error, attempts: current.attempts, nextAttempt });
+            scheduleReopenCheck(nextAttempt);
             continue;
           }
           const photo = await readSyncPhoto(job.photoId);
@@ -101,6 +103,7 @@ export function startPhotoSync() {
           explanation = `Clue ${clueNumber}: ${message}`;
           if (code !== 'PHOTO_EXCEEDS_REMAINING_STORAGE') explanation += ' Open the gallery to retake this photo.';
         }
+        if (scope === 'closed') scheduleReopenCheck(Date.now() + delay);
         await finishPhotoJob(job, {
           attempts, error: explanation,
           blocked: !retryable, failureScope: scope,
@@ -109,14 +112,19 @@ export function startPhotoSync() {
       } finally { active=null; announce(); }
     }
   };
+  let rerun = false;
   const flush = async () => {
-    if (running || !canRun()) return;
+    if (!canRun()) return;
+    if (running) { rerun = true; return; }
     running=true;
     try {
       if (navigator.locks) await navigator.locks.request('scavenger-photo-sync',{ifAvailable:true},async lock=>{if(lock)await run();});
       else await run();
     } catch { /* IndexedDB failure is shown by the controls; never break the hunt. */ }
-    finally {running=false;}
+    finally {
+      running = false;
+      if (rerun) { rerun = false; changed(); }
+    }
   };
   const changed = () => {
     if (active) {

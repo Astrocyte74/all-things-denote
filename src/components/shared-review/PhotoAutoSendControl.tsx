@@ -65,6 +65,7 @@ function StatusIcon({ tone }: { tone: Status['tone'] }) {
  */
 type PhotoAutoSendControlProps = {
   hunt: EventHunt;
+  compact?: boolean;
   onOpenEvent?: () => void;
   dialogState?: { open: boolean; onOpenChange: (open: boolean) => void; restoreFocus: () => void };
 };
@@ -76,7 +77,7 @@ export function PhotoAutoSendControl(props: PhotoAutoSendControlProps) {
 
 /** The hunt menu shares one subscription with its sheet, so status stays current
  * while the sheet is closed and changing a setting updates both surfaces. */
-export function PhotoAutoSendContent({ hunt, onOpenEvent, dialogState, state }: PhotoAutoSendControlProps & { state: PhotoAutoSendState }) {
+export function PhotoAutoSendContent({ compact, hunt, onOpenEvent, dialogState, state }: PhotoAutoSendControlProps & { state: PhotoAutoSendState }) {
   const [switching, setSwitching] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
@@ -124,12 +125,30 @@ export function PhotoAutoSendContent({ hunt, onOpenEvent, dialogState, state }: 
     />
   );
 
+  const hints = (
+    <ul className="mt-3 flex flex-col gap-1.5 text-sm font-semibold leading-snug text-ink/75">
+      {state.enabled ? (
+        <>
+          <Hint>New photos go to your leader as you take them, while this app is open. Deleting or retaking one updates your leader’s copy too. Removing a photo from the event never deletes it from this phone.</Hint>
+          <Hint>Photos taken before you turned this on aren’t sent automatically. You can still send them yourself.</Hint>
+          {/* Pending includes deletions, which still finish after turning off, so no count here. */}
+          <Hint>Turning off stops new sends and cancels photos still waiting. A photo already sending may finish, and deletions made while this was on still reach your leader. Photos already sent stay with your leader.</Hint>
+        </>
+      ) : (
+        <>
+          <Hint>Off: you choose which photos to send from the event page.</Hint>
+          <Hint>Turn on to send each new photo as you take it, while this app is open. It uses mobile data.</Hint>
+        </>
+      )}
+    </ul>
+  );
+
   const controls = (
-    <section className="sticker-card p-4" aria-labelledby={ids.label}>
+    <section className={compact ? 'flat-card bg-sky-soft px-3 pt-3 pb-1' : 'sticker-card p-4'} aria-labelledby={ids.label}>
       <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-sky">
+        {!compact && <span aria-hidden="true" className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-sky">
           <CloudUpload className="h-5 w-5 text-ink" strokeWidth={2.75} />
-        </span>
+        </span>}
         <div className="min-w-0 flex-1">
           <h2 id={ids.label} className="font-display text-xl leading-tight">{AUTO_SEND_LABEL}</h2>
           <p id={ids.status} role="status" className={`mt-1 inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-extrabold ${TONE[status.tone]}`}>
@@ -148,21 +167,14 @@ export function PhotoAutoSendContent({ hunt, onOpenEvent, dialogState, state }: 
         </div>
       )}
 
-      <ul id={ids.hint} className="mt-3 flex flex-col gap-1.5 text-sm font-semibold leading-snug text-ink/75">
-        {state.enabled ? (
-          <>
-            <Hint>New photos go to your leader as you take them, while this app is open. Deleting or retaking one updates your leader’s copy too. Removing a photo from the event never deletes it from this phone.</Hint>
-            <Hint>Photos taken before you turned this on aren’t sent automatically. You can still send them yourself.</Hint>
-            {/* Pending includes deletions, which still finish after turning off, so no count here. */}
-            <Hint>Turning off stops new sends and cancels photos still waiting. A photo already sending may finish, and deletions made while this was on still reach your leader. Photos already sent stay with your leader.</Hint>
-          </>
-        ) : (
-          <>
-            <Hint>Off: you choose which photos to send from the event page.</Hint>
-            <Hint>Turn on to send each new photo as you take it, while this app is open. It uses mobile data.</Hint>
-          </>
-        )}
-      </ul>
+      <div id={ids.hint}>
+        {compact ? (
+          <details>
+            <summary className="mt-1 cursor-pointer py-2 text-sm font-bold text-ink/75">How photo sharing works</summary>
+            {hints}
+          </details>
+        ) : hints}
+      </div>
     </section>
   );
   if (!dialogState) return controls;

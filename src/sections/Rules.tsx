@@ -46,7 +46,7 @@ export function Rules({ hunt, collapsed = false, onChangePath, currentPathId = '
           </button>
         )}
         <div className="mb-5 text-center">
-          {!collapsed && (
+          {!collapsed && !hunt && (
             <p className="mx-auto mb-3 inline-block rounded-full border-2 border-ink bg-cream px-3 py-1 text-sm font-bold text-ink">
               Step 2 of 2
             </p>
@@ -59,7 +59,7 @@ export function Rules({ hunt, collapsed = false, onChangePath, currentPathId = '
               </button>
             )}
           </div>
-          <p className="mt-2 text-sm font-semibold text-ink/80">Snap photos, talk it over, and explore together.</p>
+          <p className="mt-2 text-sm font-semibold text-ink/80">{hunt ? 'Stay together. Take turns with the phone and ask before photographing people.' : 'Snap photos, talk it over, and explore together.'}</p>
         </div>
 
         {/* Rules are information, not buttons, so they stay flat (no pressable shadow) */}

@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { AlertTriangle, ArrowRight, Loader2, Lock, PencilLine, RefreshCw, ShieldCheck, Shuffle } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Loader2, Lock, PencilLine, RefreshCw, Shuffle } from 'lucide-react';
 import { getPackById } from '@/data/packs';
 import { cleanTeamName, TEAM_NAME_LIMIT } from '@/lib/teamName';
 import { fetchReview, getSavedReviews, joinReview, openReview, type EventAccess, type ReviewSnapshot } from '@/lib/sharedReview';
@@ -51,7 +51,13 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
   const customInput = useRef<HTMLInputElement>(null);
   // Auto-send follows the leader's default (older events: off) until the team
   // flips it; an explicit choice survives refreshes and stale-policy retries.
-  const [autoSendChoice, setAutoSendChoice] = useState<boolean | null>(null);
+  const choiceKey = `reviewJoinChoice:${event.id}`;
+  const [autoSendChoice, setAutoSendChoice] = useState<boolean | null>(() => {
+    try {
+      const saved = sessionStorage.getItem(choiceKey);
+      return saved === null ? null : saved === 'true';
+    } catch { return null; }
+  });
   const autoSend = autoSendChoice ?? (event.autoUploadDefault ?? false);
   const [joined, setJoined] = useState<Joined | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
@@ -102,10 +108,13 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
     } else if (random) {
       source = 'random';
     } else {
+      document.getElementById(ids.status)?.scrollIntoView({ block: 'center' });
       setError(canType ? 'Tap a team name, or use your own.' : 'Tap a team name first.');
       return;
     }
 
+    // A lost registration response must not turn an opt-out back on after reload.
+    try { sessionStorage.setItem(choiceKey, String(autoSend)); } catch { /* Keep the in-memory choice. */ }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -114,6 +123,7 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
       const result = await joinReview(access, name, undefined, source);
       // The team now exists. Whatever happens next, never join again from here.
       const ok = await storeAutoSend(result.access, result.snapshot);
+      try { sessionStorage.removeItem(choiceKey); } catch { /* A stale choice is still visible on the next invite. */ }
       if (ok) onJoined(result.access, result.snapshot);
       else setJoined({ access: result.access, snapshot: result.snapshot, name: result.snapshot.team?.name ?? name });
       return;
@@ -137,6 +147,7 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
       } else {
         setError(describeError(err));
       }
+      requestAnimationFrame(() => document.getElementById(ids.status)?.scrollIntoView({ block: 'center' }));
       busyRef.current = false;
       setBusy(false);
     }
@@ -172,11 +183,11 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
     <div className="mx-auto max-w-xl">
       <div className="sticker-card overflow-hidden">
         <div className="flex items-center gap-3 border-b-2 border-ink p-4 sm:p-5" style={{ backgroundColor: pack.library.soft }}>
-          <PackBadge pack={pack} />
+          <PackBadge pack={pack} size="sm" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-ink/70">You’re invited</p>
-            <h1 className="break-words font-display text-[1.75rem] leading-tight sm:text-3xl">{event.title}</h1>
-            <p className="text-sm font-semibold text-ink/70">{pack.title} · Open until {formatExpiry(event.expiresAt)}</p>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-ink/70">One phone per team</p>
+            <h1 className="break-words font-display text-2xl leading-tight sm:text-3xl">{event.title}</h1>
+            <p className="text-sm font-semibold text-ink/70">{pack.title} · Ends {formatExpiry(event.expiresAt)}</p>
           </div>
         </div>
 
@@ -228,6 +239,9 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
             <div>
               {savedTeam && <p className="mb-3 text-sm font-semibold text-ink/70">Joining again replaces the saved team on this phone. Photos already sent stay with the old team.</p>}
 
+              <div id={ids.status} aria-live="polite">
+                {error && <div className="mb-3"><Notice tone="error">{error}</Notice></div>}
+              </div>
               {random ? (
                 <div className="flex gap-3 rounded-2xl border-2 border-ink bg-sun-soft p-3.5">
                   <Shuffle className="mt-0.5 h-5 w-5 flex-shrink-0" strokeWidth={2.75} aria-hidden="true" />
@@ -237,65 +251,62 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
                   </div>
                 </div>
               ) : !legacy && (
-                <fieldset className="min-w-0">
+                <fieldset disabled={busy} className="min-w-0">
                   <legend className="font-display text-xl">Pick your team name</legend>
                   {outOfNames ? (
                     <div className="mt-1 text-sm font-semibold text-ink/70"><p>Refresh to see the latest available names.</p><button type="button" onClick={() => void refreshOptions()} className="min-h-11 font-extrabold underline">Refresh names</button></div>
                   ) : (
-                    <>
-                      <div id={ids.choices} className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Team names">
-                        {chips.map(name => {
-                          const on = choice?.kind === 'suggested' && teamNameKey(choice.name) === teamNameKey(name);
-                          return (
-                            <NameRadio key={name} checked={on} onSelect={() => { setChoice({ kind: 'suggested', name }); setError(null); }}>{name}</NameRadio>
-                          );
-                        })}
-                      </div>
-                      {available.length > chips.length && (
-                        <button type="button" onClick={moreNames} aria-controls={ids.choices} className="mt-2 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-extrabold text-ink/75 underline underline-offset-4 hover:text-ink">
-                          <RefreshCw className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" /> More names
-                        </button>
-                      )}
-                    </>
+                    <div id={ids.choices} className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Team names">
+                      {chips.map(name => {
+                        const on = choice?.kind === 'suggested' && teamNameKey(choice.name) === teamNameKey(name);
+                        return (
+                          <NameRadio key={name} checked={on} onSelect={() => { setChoice({ kind: 'suggested', name }); setError(null); }}>{name}</NameRadio>
+                        );
+                      })}
+                    </div>
                   )}
                 </fieldset>
               )}
 
-              {canType && (
-                <div className="mt-4">
-                  {choice?.kind === 'custom' ? (
-                    <>
-                      <label htmlFor={ids.name} className="flex items-baseline justify-between gap-2 font-display text-xl">
-                        {legacy ? 'Team name' : 'Your own name'} <span className="font-body text-sm font-bold text-ink/60">Shown to the leader</span>
-                      </label>
-                      <input
-                        ref={customInput}
-                        id={ids.name}
-                        value={custom}
-                        maxLength={TEAM_NAME_LIMIT}
-                        onChange={e => { setCustom(e.target.value); setError(null); }}
-                        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void join(); } }}
-                        placeholder="e.g. The Lost Sheep"
-                        autoComplete="off"
-                        autoCapitalize="words"
-                        enterKeyHint="go"
-                        className="mt-1.5 block min-h-12 w-full rounded-2xl border-2 border-ink bg-white px-4 text-lg font-bold placeholder:font-semibold placeholder:text-ink/45 focus:outline-none focus-visible:ring-4 focus-visible:ring-grape/40"
-                      />
-                      {!legacy && (
-                        <button type="button" onClick={() => setChoice(null)} className="mt-1 min-h-11 px-1 text-sm font-extrabold text-ink/70 underline underline-offset-4 hover:text-ink">
-                          {random ? 'Use a random name instead' : 'Pick from the list instead'}
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <button type="button" onClick={useOwnName} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-dashed border-ink/45 px-3.5 text-sm font-extrabold text-ink hover:border-ink hover:bg-white">
-                      <PencilLine className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" /> Use my own name
-                    </button>
-                  )}
-                </div>
-              )}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
+                {!random && available.length > chips.length && (
+                  <button type="button" disabled={busy} onClick={moreNames} aria-controls={ids.choices} className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-extrabold text-ink/75 underline underline-offset-4 hover:text-ink">
+                    <RefreshCw className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" /> More names
+                  </button>
+                )}
+                {canType && (choice?.kind === 'custom' ? (
+                  <div className="w-full">
+                    <label htmlFor={ids.name} className="flex items-baseline justify-between gap-2 font-display text-xl">
+                      {legacy ? 'Team name' : 'Your own name'} <span className="font-body text-sm font-bold text-ink/60">Shown to the leader</span>
+                    </label>
+                    <input
+                      ref={customInput}
+                      disabled={busy}
+                      id={ids.name}
+                      value={custom}
+                      maxLength={TEAM_NAME_LIMIT}
+                      onChange={e => { setCustom(e.target.value); setError(null); }}
+                      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void join(); } }}
+                      placeholder="e.g. The Lost Sheep"
+                      autoComplete="off"
+                      autoCapitalize="words"
+                      enterKeyHint="go"
+                      className="mt-1.5 block min-h-12 w-full rounded-2xl border-2 border-ink bg-white px-4 text-lg font-bold placeholder:font-semibold placeholder:text-ink/45 focus:outline-none focus-visible:ring-4 focus-visible:ring-grape/40"
+                    />
+                    {!legacy && (
+                      <button type="button" disabled={busy} onClick={() => setChoice(null)} className="mt-1 min-h-11 px-1 text-sm font-extrabold text-ink/70 underline underline-offset-4 hover:text-ink">
+                        {random ? 'Use a random name instead' : 'Pick from the list instead'}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <button type="button" disabled={busy} onClick={useOwnName} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-dashed border-ink/45 px-2 text-sm font-extrabold text-ink hover:border-ink hover:bg-white">
+                    <PencilLine className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" /> Use my own name
+                  </button>
+                ))}
+              </div>
 
-              <div className="mt-5 rounded-2xl border-2 border-ink bg-white p-3.5">
+              <div className="mt-3 rounded-2xl border-2 border-ink bg-sky-soft p-3">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <p id={ids.autoLabel} className="font-display text-xl leading-tight">{AUTO_SEND_LABEL}</p>
@@ -307,26 +318,19 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
                 </div>
                 <p id={ids.autoHint} className="mt-2 text-sm font-semibold leading-snug text-ink/70">
                   {autoSend
-                    ? 'Each new photo goes to your leader as you take it, while this app is open. Deleting or retaking one updates their copy. Uses mobile data.'
-                    : 'You’ll choose which photos to send after you play.'}
+                    ? 'Your leader gets new photos while the app is open. Retakes and deletions sync too. Uses mobile data.'
+                    : 'Choose photos to send later.'}
                   {' '}You can change this during the hunt.
                 </p>
               </div>
 
-              <p className="mt-4 flex gap-2 rounded-2xl bg-sky-soft p-3 text-sm font-bold leading-snug">
-                <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0" strokeWidth={3} aria-hidden="true" />
-                <span>Your path is assigned automatically. Your leader sees your team’s clue progress when you’re online, and {autoSend ? 'the new photos you take' : 'only the photos you choose to send'}.</span>
-              </p>
-
-              <div id={ids.status} aria-live="polite">
-                {error && <div className="mt-4"><Notice tone="error">{error}</Notice></div>}
-              </div>
+              <p className="mt-3 text-sm font-semibold leading-snug text-ink/80">We’ll assign your path. Your leader sees your clue progress when you’re online.</p>
 
               <button
                 type="button"
                 onClick={() => void join()}
                 disabled={busy}
-                className="btn-3d btn-go mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 font-display text-xl tracking-wide text-ink"
+                className="btn-3d btn-go mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 font-display text-xl tracking-wide text-ink"
               >
                 {busy && <Loader2 className="h-5 w-5 animate-spin" strokeWidth={3} aria-hidden="true" />}
                 <span className="min-w-0 truncate">{buttonLabel}</span>
@@ -343,9 +347,9 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
 /** A chip-styled radio, so the list reads as one choice to screen readers. */
 function NameRadio({ checked, onSelect, children }: { checked: boolean; onSelect: () => void; children: string }) {
   return (
-    <label className="max-w-full has-[:focus-visible]:rounded-full has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
+    <label className="min-w-0 has-[:focus-visible]:rounded-full has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
       <input type="radio" name="join-team-name" value={children} checked={checked} onChange={onSelect} className="peer sr-only" />
-      <span className={`inline-flex min-h-11 max-w-full cursor-pointer items-center rounded-full border-2 border-ink px-3.5 text-sm font-extrabold leading-tight transition-transform ${checked ? '-translate-y-0.5 bg-sun shadow-[2px_2px_0_0_#2E2459]' : 'bg-cream hover:bg-white'}`}>
+      <span className={`inline-flex h-full min-h-11 w-full cursor-pointer items-center justify-center rounded-2xl border-2 border-ink px-2 text-center text-sm font-extrabold leading-tight transition-transform ${checked ? '-translate-y-0.5 bg-sun shadow-[2px_2px_0_0_#2E2459]' : 'bg-cream hover:bg-white'}`}>
         <span className="min-w-0 break-words">{children}</span>
       </span>
     </label>

@@ -13,7 +13,7 @@ test.afterEach(async ({request}) => {
 });
 const submitJoin = (page:Page) => page.getByRole('button',{name:/^Join (as |&|event)/}).last();
 async function eventFor(page:Page, baseURL:string, teamNaming?:unknown) {
-  const response=await page.request.post(`${API}/events`,{headers:{'CF-Connecting-IP':`wizard-${crypto.randomUUID()}`},data:{title:'Quick event',packId:'christmas',teamNaming}});
+  const response=await page.request.post(`${API}/events`,{headers:{'CF-Connecting-IP':`wizard-${crypto.randomUUID()}`},data:{title:'Quick event',packId:'christmas',teamNaming,autoUploadDefault:true}});
   expect(response.status()).toBe(201);
   const event=await response.json();created.push(event);
   return {event,invite:`${baseURL}#event=${event.access.eventId}&join=${event.snapshot.joinToken}`};
@@ -125,6 +125,9 @@ test('random join recovers a lost response after reload without changing team or
   await expect(page.getByRole('textbox')).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Use my own name',exact:true})).toHaveCount(0);
+  const sharing = page.getByRole('switch', { name: 'Send photos as we go' });
+  await expect(sharing).toBeChecked();
+  await sharing.click();
   await noOverflow(page);await page.screenshot({path:info.outputPath('join-random-phone.png'),fullPage:true});
   await page.evaluate(()=>{
     const original=window.fetch;
@@ -141,9 +144,14 @@ test('random join recovers a lost response after reload without changing team or
   await expect(page.getByRole('alert')).toContainText('Reconnect and try again');
   const before=await state(page,event);expect(before.teams).toHaveLength(1);
   expect(before.teams[0].name).toBe('Only First');
-  await page.reload();await submitJoin(page).click();
+  await page.reload();
+  await expect(sharing).not.toBeChecked();
+  await submitJoin(page).click();
   await expect(page.getByRole('button',{name:'Start the hunt on Path A',exact:true})).toBeVisible();
-  expect((await state(page,event)).teams).toEqual(before.teams);
+  await expect(sharing).not.toBeChecked();
+  const after = await state(page, event);
+  expect(after.teams).toHaveLength(1);
+  expect(after.teams[0]).toMatchObject(before.teams[0]);
 });
 
 test('full and newly closed invites explain why joining is unavailable',async({page,baseURL})=>{

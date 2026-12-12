@@ -45,7 +45,8 @@ export function queuePhotoMutation(tx: IDBTransaction, photo: Pick<StoredPhoto, 
   };
 }
 
-/** Missing preference uses the join default once. Later leader edits never
+/** Join saves the displayed choice explicitly. A new browser with no saved
+ * choice starts in manual mode. Later leader edits never
  * change an existing team's device choice. Enabling never scans older photos. */
 const failedChoices = new Map<string, boolean>();
 export function pendingPhotoChoice(huntId: string): boolean | undefined {
@@ -64,7 +65,7 @@ export async function configurePhotoSync(hunt: EventHunt, enabled?: boolean) {
     const settings = tx.objectStore(SETTINGS_STORE), request = settings.get(huntId);
     request.onsuccess = () => {
       const previous = request.result as PhotoSyncSettings | undefined;
-      const next: PhotoSyncSettings = { huntId, access: hunt.access, packId: hunt.event.packId, expiresAt: hunt.event.expiresAt, enabled: choice ?? previous?.enabled ?? hunt.event.autoUploadDefault ?? false };
+      const next: PhotoSyncSettings = { huntId, access: hunt.access, packId: hunt.event.packId, expiresAt: hunt.event.expiresAt, enabled: choice ?? previous?.enabled ?? false };
       settings.put(next);
       if (!next.enabled) {
         const cursor = tx.objectStore(JOB_STORE).openCursor();

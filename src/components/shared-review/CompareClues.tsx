@@ -116,20 +116,20 @@ export function CompareClues({ access, snapshot, pack, onPhotoDeleted }: Compare
           <p className="mt-1 text-sm font-semibold text-ink/70">Show the invite QR code. Teams appear here as soon as they join.</p>
         </div>
       ) : (
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label={`Team photos for clue ${clue.challenge.number}`}>
+        <ul className="mt-4 grid gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-3" aria-label={`Team photos for clue ${clue.challenge.number}`}>
           {columns.map(column => (
             <li key={column.key} className="sticker-card flex min-w-0 flex-col overflow-hidden">
-              <div className="flex items-center gap-2 border-b-2 border-ink/15 px-3 py-2.5">
-                <span className="min-w-0 flex-1 truncate font-display text-lg leading-tight">{column.name}</span>
+              <div className="flex flex-col items-start gap-1 border-b-2 border-ink/15 px-2 py-2 sm:flex-row sm:items-center sm:gap-2 sm:px-3">
+                <span className="w-full min-w-0 flex-1 break-words font-display text-base leading-tight sm:text-lg">{column.name}</span>
                 <PathPill pathId={column.pathId} />
               </div>
               {column.photos.length === 0 ? (
-                <div className="m-3 flex aspect-[4/5] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-ink/30 text-center text-ink/55">
+                <div className="m-2 flex min-h-24 flex-1 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-ink/30 text-center text-ink/55">
                   <ImageOff className="h-8 w-8" strokeWidth={2} aria-hidden="true" />
                   <p className="mt-2 text-sm font-extrabold">No photo yet</p>
                 </div>
               ) : (
-                <div className={`grid gap-2 p-3 ${column.photos.length > 1 ? 'grid-cols-2' : ''}`}>
+                <div className={`grid gap-2 p-2 sm:p-3 ${column.photos.length > 1 ? 'sm:grid-cols-2' : ''}`}>
                   {column.photos.map(photo => (
                     <PhotoTile key={photo.id} access={access} photo={photo} label={`${column.name}, clue ${clue.challenge.number}`} onOpen={() => openViewer(photo.id)} />
                   ))}
@@ -345,23 +345,30 @@ function PhotoViewer({ access, clue, items, photoId, onChange, onClose, canDelet
   access: EventAccess; clue: Clue; items: { photo: ReviewPhoto; column: Column; i: number }[]; photoId: string;
   onChange: (photoId: string) => void; onClose: () => void; canDelete: boolean; onDeleted: () => void;
 }) {
-  const position = Math.max(0, items.findIndex(item => item.photo.id === photoId));
+  // A team can delete or retake this photo during a leader refresh. Never
+  // transfer an open removal confirmation to another team's photo.
+  const position = items.findIndex(item => item.photo.id === photoId);
   const current = items[position];
   const closeRef = useRef<HTMLButtonElement>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
+  useEffect(() => {
+    if (position === -1) onClose();
+  }, [position, onClose]);
   useEffect(() => { closeRef.current?.focus(); }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (busy || position === -1) return;
       if (e.key === 'Escape') { if (confirming) setConfirming(false); else onClose(); }
+      else if (confirming) return;
       else if (e.key === 'ArrowRight' && position < items.length - 1) onChange(items[position + 1].photo.id);
       else if (e.key === 'ArrowLeft' && position > 0) onChange(items[position - 1].photo.id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [confirming, items, onChange, onClose, position]);
+  }, [busy, confirming, items, onChange, onClose, position]);
 
   if (!current) return null;
 
@@ -393,7 +400,7 @@ function PhotoViewer({ access, clue, items, photoId, onChange, onClose, canDelet
       onTouchStart={e => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
       onTouchEnd={e => {
         const start = touch.current; touch.current = null;
-        if (!start) return;
+        if (!start || confirming) return;
         const dx = e.changedTouches[0].clientX - start.x;
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - start.y)) {
           const next = position + (dx < 0 ? 1 : -1);
@@ -417,10 +424,10 @@ function PhotoViewer({ access, clue, items, photoId, onChange, onClose, canDelet
 
       <div className="relative flex min-h-0 flex-1 items-center justify-center p-3 sm:px-24">
         <ViewerImage key={current.photo.id} access={access} photo={current.photo} alt={`${current.column.name}’s photo for clue ${clue.challenge.number}`} />
-        <button type="button" onClick={() => onChange(items[position - 1].photo.id)} disabled={position === 0} aria-label="Previous team" className="sr-stage-round absolute left-5 top-1/2 hidden -translate-y-1/2 sm:flex">
+        <button type="button" onClick={() => onChange(items[position - 1].photo.id)} disabled={confirming || position === 0} aria-label="Previous team" className="sr-stage-round absolute left-5 top-1/2 hidden -translate-y-1/2 sm:flex">
           <ChevronLeft className="h-7 w-7" strokeWidth={3} />
         </button>
-        <button type="button" onClick={() => onChange(items[position + 1].photo.id)} disabled={position === items.length - 1} aria-label="Next team" className="sr-stage-round absolute right-5 top-1/2 hidden -translate-y-1/2 sm:flex">
+        <button type="button" onClick={() => onChange(items[position + 1].photo.id)} disabled={confirming || position === items.length - 1} aria-label="Next team" className="sr-stage-round absolute right-5 top-1/2 hidden -translate-y-1/2 sm:flex">
           <ChevronRight className="h-7 w-7" strokeWidth={3} />
         </button>
       </div>
@@ -428,7 +435,7 @@ function PhotoViewer({ access, clue, items, photoId, onChange, onClose, canDelet
       <div className="flex-shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1">
         {confirming ? (
           <div className="mx-auto flex max-w-md flex-col gap-2 rounded-2xl border-2 border-cream/30 bg-cream/10 p-3" role="alertdialog" aria-label="Remove this photo from the event?">
-            <p className="text-sm font-bold">Remove this photo from the event for everyone? It stays on the team’s phone.</p>
+            <p className="text-sm font-bold">Remove this photo from {current.column.name} for everyone? It stays on the team’s phone.</p>
             <div className="flex gap-2">
               <button type="button" disabled={busy} onClick={() => void remove()} className="btn-3d btn-coral inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl font-extrabold text-ink">
                 {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={3} aria-hidden="true" />} Remove
@@ -438,7 +445,7 @@ function PhotoViewer({ access, clue, items, photoId, onChange, onClose, canDelet
           </div>
         ) : (
           <div className="mx-auto flex max-w-md items-center justify-between gap-2">
-            <button type="button" onClick={() => onChange(items[position - 1].photo.id)} disabled={position === 0} aria-label="Previous team" className="sr-stage-round flex sm:invisible">
+            <button type="button" onClick={() => onChange(items[position - 1].photo.id)} disabled={confirming || position === 0} aria-label="Previous team" className="sr-stage-round flex sm:invisible">
               <ChevronLeft className="h-6 w-6" strokeWidth={3} />
             </button>
             <div className="flex flex-1 justify-center gap-2">
@@ -451,7 +458,7 @@ function PhotoViewer({ access, clue, items, photoId, onChange, onClose, canDelet
                 </button>
               )}
             </div>
-            <button type="button" onClick={() => onChange(items[position + 1].photo.id)} disabled={position === items.length - 1} aria-label="Next team" className="sr-stage-round flex sm:invisible">
+            <button type="button" onClick={() => onChange(items[position + 1].photo.id)} disabled={confirming || position === items.length - 1} aria-label="Next team" className="sr-stage-round flex sm:invisible">
               <ChevronRight className="h-6 w-6" strokeWidth={3} />
             </button>
           </div>

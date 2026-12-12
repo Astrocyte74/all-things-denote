@@ -74,3 +74,39 @@ test('a lost progress response retries after reload without duplicating or chang
  await page.getByRole('button',{name:'Start the hunt on Path A',exact:true}).click();await expect.poll(async()=>(await state(request,e.access)).teams[0].progress?.completedChallengeIds.length).toBe(0);const before=(await state(request,e.access)).teams[0].progress;
  await page.reload();await expect.poll(()=>page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('eventProgress:v1')||'{}')).every(v=>(v as {synced:boolean}).synced))).toBe(true);expect((await state(request,e.access)).teams[0].progress).toEqual(before);
 });
+
+test('a confirmation cannot move to a different photo when a team removes the original', async ({ page, request, baseURL }) => {
+  const e = await make(request, baseURL!);
+  const copies = [];
+  for (const name of ['Blue', 'Green']) {
+    const token = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
+    const url = API + '/events/' + e.access.eventId;
+    const joined = await request.post(url + '/teams', {
+      headers: { Authorization: 'Bearer ' + e.snapshot.joinToken },
+      data: { name, nameSource: 'custom', token },
+    });
+    expect(joined.ok()).toBeTruthy();
+    const upload = await request.post(url + '/photos', {
+      headers: { Authorization: 'Bearer ' + token },
+      multipart: {
+        photo: { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([255,216,255,0,255,217]) },
+        metadata: JSON.stringify({ localPhotoId: crypto.randomUUID(), packId: 'christmas', challengeId: 'christmas:star', capturedAt: Date.now() }),
+      },
+    });
+    expect(upload.ok()).toBeTruthy();
+    copies.push({ token, id: (await upload.json()).photo.id });
+  }
+  await page.goto(e.leader);
+  await page.getByRole('button', { name: 'View Blue, clue 1 full screen' }).click();
+  await page.getByRole('button', { name: 'Remove photo from event' }).click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('alertdialog')).toContainText('Blue');
+  const deleted = await request.delete(API + '/events/' + e.access.eventId + '/photos/' + copies[0].id, {
+    headers: { Authorization: 'Bearer ' + copies[0].token },
+  });
+  expect(deleted.ok()).toBeTruthy();
+  await refresh(page);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Close photo', exact: true })).toHaveCount(0);
+  expect((await state(request, e.access)).photos.map((p:{id:string}) => p.id)).toEqual([copies[1].id]);
+});

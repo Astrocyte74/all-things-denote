@@ -306,7 +306,7 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
   const allComplete = totalProgress.total > 0 && totalProgress.completed === totalProgress.total;
 
   useLayoutEffect(() => { onFocusModeChange?.(Boolean(displayModeChallenge) && (!allComplete || reviewingCompleted)); }, [displayModeChallenge, allComplete, reviewingCompleted, onFocusModeChange]);
-  const huntMenu = <HuntMenu triggerRef={menuTrigger}
+  const huntMenu = <HuntMenu finished={allComplete && !reviewingCompleted} triggerRef={menuTrigger}
     photoCount={photos.length}
     onGallery={() => { setGalleryFilterChallengeId(null); setGalleryOpen(true); }}
     onChecklist={displayModeChallenge || allComplete ? () => { if (allComplete) setReviewingCompleted(true); exitDisplayMode(); } : undefined} eventHunt={eventHunt} onEvent={onShareWithEvent}
@@ -314,7 +314,7 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
   const closeGallery = () => { setGalleryOpen(false); setGalleryFilterChallengeId(null); requestAnimationFrame(() => menuTrigger.current?.focus({ preventScroll: true })); };
 
   if (allComplete && !reviewingCompleted) {
-    return <><div className="safe-top fixed inset-x-0 top-0 z-50 flex justify-end bg-paper/95 px-4 py-3">{huntMenu}</div><FinishScreen teamName={teamName} onShareWithEvent={onShareWithEvent} packId={packId} huntId={huntId} pathId={selectedPathId} total={totalProgress.total}
+    return <><div className="fixed inset-x-0 top-0 z-50 flex items-center justify-end gap-2 bg-paper/95 px-4 pb-3 pt-[max(.75rem,env(safe-area-inset-top))]">{huntMenu}</div><FinishScreen teamName={teamName} onShareWithEvent={onShareWithEvent} packId={packId} huntId={huntId} pathId={selectedPathId} total={totalProgress.total}
       onReview={() => { setReviewingCompleted(true); setDisplayModeChallenge(null); }}
       onPhotosChanged={handlePhotoSaved}
       galleryOpen={galleryOpen} setGalleryOpen={setGalleryOpen}

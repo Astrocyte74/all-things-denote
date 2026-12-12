@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
-import { AlertCircle, Camera, CheckCircle2, ChevronDown, Clock, CloudUpload, Flag, Info, Users } from 'lucide-react';
+import { AlertCircle, Camera, CheckCircle2, ChevronDown, Flag, Info, Users } from 'lucide-react';
 import type { GamePack } from '@/types';
 import type { ReviewSnapshot, ReviewTeam } from '@/lib/sharedReview';
 import { PATH_COLORS, packClues, relativeTime } from './common';
@@ -73,7 +73,7 @@ export function LeaderDashboard({ snapshot, pack, now }: DashboardProps) {
         </div>
       ) : (
         <>
-          <ul className="mt-3 grid gap-2.5 xl:grid-cols-2" aria-label="Teams">
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Teams">
             {rows.map(row => <TeamCard key={row.team.id} row={row} total={total} now={now} />)}
           </ul>
 
@@ -106,8 +106,8 @@ export function LeaderDashboard({ snapshot, pack, now }: DashboardProps) {
       )}
 
       <p className="mt-3 text-xs font-semibold leading-snug text-ink/60">
-        Progress syncs from each team’s phone while they play. A team that’s offline catches up when it reconnects, so a quiet team may just be between signals.
-        {' '}Photo queues are last reported counts, not live connection status. Photos taken with auto-send off aren’t included in the queue.
+        Teams catch up when they reopen the app online.
+        {' '}Waiting counts reflect the last report and exclude photos taken with auto-send off.
       </p>
     </section>
   );
@@ -136,72 +136,43 @@ function TeamCard({ row, total, now }: { row: TeamRow; total: number; now: numbe
   const fill = (team.pathId && PATH_COLORS[team.pathId]) || '#58CC02';
   const progressLabel = `${team.name}: ${count} of ${total} clues completed`;
 
+  const status = team.photoStatus;
+  const waiting = status?.queuedUploads ?? 0;
+  const removals = status?.pendingDeletes ?? 0;
+
   return (
-    <li className="sticker-card min-w-0 p-3 sm:p-3.5">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="break-words font-display text-xl leading-tight">{team.name}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <PathPill pathId={team.pathId} />
-            {finished && (
-              <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-go px-2 py-0.5 text-xs font-extrabold">
-                <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" /> All clues done
-              </span>
-            )}
-          </div>
-        </div>
-        <p className="flex flex-shrink-0 items-center gap-1 rounded-full border-2 border-ink/20 bg-cream px-2 py-0.5 text-xs font-extrabold" title="Photos this team has sent to the event">
-          <Camera className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden="true" />
+    <li className={`min-w-0 rounded-2xl border-2 border-ink px-3 py-2 ${status?.hasError ? 'bg-coral-soft' : 'bg-cream'}`}>
+      <div className="flex items-center gap-2">
+        <PathPill pathId={team.pathId} />
+        <p className="min-w-0 flex-1 break-words font-display text-lg leading-tight">{team.name}</p>
+        <p className="flex shrink-0 items-center gap-1 text-sm font-extrabold">
+          <Camera className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />
           {photos} <span className="sr-only">{photos === 1 ? 'photo' : 'photos'}</span><span aria-hidden="true">sent</span>
         </p>
       </div>
-
       {done ? (
-        <>
-          <div className="mt-2.5 flex items-baseline justify-between gap-2 text-sm font-extrabold">
-            <span>{count} of {total} clues</span>
-            <span className="text-ink/60">{percent}%</span>
+        <div className="mt-1.5 flex items-center gap-2 text-sm font-extrabold">
+          <div className="h-3 flex-1 overflow-hidden rounded-full border-2 border-ink bg-white"
+            role="progressbar" aria-label={progressLabel} aria-valuemin={0} aria-valuemax={total} aria-valuenow={count}>
+            <div className={`h-full ${finished ? '' : 'progress-stripes'}`} style={{ width: `${percent}%`, backgroundColor: finished ? '#58CC02' : fill }} />
           </div>
-          <div
-            className="mt-1 h-3.5 overflow-hidden rounded-full border-2 border-ink bg-cream"
-            role="progressbar"
-            aria-label={progressLabel}
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={count}
-          >
-            <div className={`h-full ${finished ? '' : 'progress-stripes'}`} style={{ width: `${Math.max(percent, count > 0 ? 5 : 0)}%`, backgroundColor: fill }} />
-          </div>
-          <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-ink/60">
-            <Clock className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden="true" />
-            Last progress {relativeTime(team.progress!.updatedAt, now)}
-          </p>
-        </>
+          {finished ? <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> All clues done</span> : <span>{count} of {total} clues</span>}
+        </div>
       ) : (
-        <>
-          <div className="mt-2.5 h-3.5 rounded-full border-2 border-dashed border-ink/35" aria-hidden="true" />
-          <p className="mt-1.5 text-xs font-semibold text-ink/65">Waiting for first progress update · joined {relativeTime(team.joinedAt, now)}</p>
-        </>
+        <p className="mt-1.5 text-xs font-bold text-ink/75">Waiting for first progress update · joined {relativeTime(team.joinedAt, now)}</p>
       )}
-      <TeamPhotoStatus team={team} now={now} />
+      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-bold text-ink/75">
+        {team.progress && <span>Last progress {relativeTime(team.progress.updatedAt, now)} ·</span>}
+        {status ? <>
+          <span>Auto-send {status.autoSend ? 'on' : 'off'}</span>
+          <span className="text-ink/65">· reported {relativeTime(status.updatedAt, now)}</span>
+          {waiting > 0 && <span className="rounded-full bg-sun-soft px-1.5 font-extrabold text-ink">{waiting} {waiting === 1 ? 'photo' : 'photos'} waiting</span>}
+          {removals > 0 && <span>{removals} {removals === 1 ? 'removal' : 'removals'} waiting</span>}
+          {status.hasError && <span className="inline-flex items-center gap-1 font-extrabold text-ink"><AlertCircle className="h-4 w-4" aria-hidden="true" /> Check photo sharing</span>}
+        </> : <span>Photo sharing not reported yet</span>}
+      </div>
     </li>
   );
-}
-
-function TeamPhotoStatus({ team, now }: { team: ReviewTeam; now: number }) {
-  const status = team.photoStatus;
-  if (!status) return <p className="mt-2 text-xs font-semibold text-ink/55">Photo sharing not reported yet</p>;
-  const waiting = status.queuedUploads;
-  return <div className="mt-2 border-t border-ink/10 pt-2 text-xs font-semibold" aria-label={`${team.name} photo sharing`}>
-    <p className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 ${status.hasError || waiting || status.pendingDeletes ? 'text-ink' : 'text-ink/65'}`}>
-      {status.hasError ? <AlertCircle className="h-3.5 w-3.5 text-coral" aria-hidden="true" /> : <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" />}
-      <span>Auto-send {status.autoSend ? 'on' : 'off'}</span>
-      {waiting > 0 && <span className="rounded-full bg-sun-soft px-1.5 font-extrabold">{waiting} {waiting === 1 ? 'photo' : 'photos'} waiting</span>}
-      {status.pendingDeletes > 0 && <span>· {status.pendingDeletes} {status.pendingDeletes === 1 ? 'removal' : 'removals'} waiting</span>}
-      {status.hasError && <span>· needs retry</span>}
-      <span className="text-ink/55">· reported {relativeTime(status.updatedAt, now)}</span>
-    </p>
-  </div>;
 }
 
 /** Compact team × clue matrix. Scrolls sideways on phones with the team column pinned. */

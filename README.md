@@ -79,7 +79,8 @@ menu is available from the checklist and finish screen.
 1. The leader taps **Start an event**: choose a game and preview a clue, pick or
    edit an event name, then keep **Allow all** team names or customize the options.
    **More ideas** refreshes name suggestions without changing the chosen name.
-   **Create event & show QR** opens the full-screen team invite. Close the QR to see the leader dashboard.
+   **Create event & show QR** opens the full-screen team invite. Keep it open to see the number of teams joined, refreshed every five seconds.
+   Each team should scan once and use the same phone throughout the game.
 2. Teams tap **Join an event → Scan QR code**, allow camera access, and point
    at the leader’s code. They can also paste an invite link or use their phone’s
    Camera app. Teams tap a suggested name, type their own if allowed, or receive
@@ -89,12 +90,18 @@ menu is available from the checklist and finish screen.
    assigned team name/path. Paths are balanced automatically across A–F. Reopening
    **Open team hunt** resumes saved progress. There is no path-picker step for joining.
 4. **Menu → Photo sharing** controls auto-send. **Event & photos**
-   opens the team's event page for manual selection and sending.
+   opens the team's event page for manual selection and sending. **Select all new**
+   only selects new photos from this team hunt. Tap a device-only photo or a
+   removed photo individually to include it. A different browser with no saved
+   sharing preference starts in manual mode.
 5. The leader opens the separate private **leader link** on a phone or laptop
    to see **Team progress** and compare photos one clue at a time. **Present**
    opens the larger discussion view. Use **Leader tools** to close uploads, download
    a ZIP or delete the event. **Reopen uploads** appears beside **Uploads closed**
-   on the dashboard.
+   on the dashboard. Before closing uploads, check for reported waiting photos
+   and ask each team to check **Photo sharing** on the finish screen. Leave
+   phones open and online until the queue clears. A team that went offline
+   may have new photos that the leader cannot see yet.
 
 **Send photos as we go** defaults on in the new-event wizard. Each team can turn
 it off before joining or at any time in the hunt or event page. The choice stays

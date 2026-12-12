@@ -1,3 +1,4 @@
+import { readHuntValue } from '@/lib/huntStorage';
 import { lazy, Suspense, useState, useRef, useCallback, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { Header } from '@/sections/Header';
@@ -31,7 +32,7 @@ function findExistingHunts(): Record<string, boolean> {
   const existing: Record<string, boolean> = {};
   for (const pack of PACKS) {
     try {
-      const completed = JSON.parse(localStorage.getItem(`completedChallenges:${pack.id}`) ?? '[]');
+      const completed = JSON.parse(readHuntValue(`completedChallenges:${pack.id}`) ?? '[]');
       existing[pack.id] = Array.isArray(completed) && completed.length > 0;
     } catch { /* Ignore malformed or unavailable old storage. */ }
   }
@@ -119,7 +120,7 @@ function App() {
     const ids = game.categories.flatMap(category => category.challenges.map(challenge => challenge.id));
     let completed = 0;
     try {
-      const saved = JSON.parse(localStorage.getItem(`completedChallenges:${game.id}`) ?? '[]');
+      const saved = JSON.parse(readHuntValue(`completedChallenges:${game.id}`) ?? '[]');
       if (Array.isArray(saved)) completed = ids.filter(id => saved.includes(id)).length;
     } catch { /* An unavailable save starts with no completed challenges. */ }
     const pathId = game.paths.find(path => path.id === pathByPack[game.id])?.id;
@@ -289,9 +290,19 @@ function App() {
         />
       )}
 
-      {activeEvent && appState === 'rules' && <div className="bg-sky-soft px-4 py-4 text-center"><p className="font-extrabold">{activeEvent.event.title} · {teamName} · Path {selectedPathId}</p><p className="mx-auto mt-1 max-w-lg text-sm font-semibold">Clue progress syncs to your leader when online. Choose below how to send photos.</p><button onClick={returnToEvent} className="mt-1 min-h-11 font-bold underline">Back to event</button></div>}
-      {activeEvent && appState === 'rules' && <div className="mx-auto max-w-3xl px-4 pt-4"><PhotoAutoSendControl hunt={activeEvent} /></div>}
-      {/* Rules (shown at top during rules phase) */}
+      {activeEvent && appState === 'rules' && (
+        <div className="mx-auto max-w-3xl px-4 pt-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="min-w-0 break-words">
+              <p className="text-sm font-bold text-ink/70">{activeEvent.event.title}</p>
+              <h1 className="font-display text-2xl leading-tight">{teamName} · <span className="whitespace-nowrap">Path {selectedPathId}</span></h1>
+            </div>
+            <button onClick={returnToEvent} className="min-h-11 shrink-0 text-sm font-bold underline">Back to event</button>
+          </div>
+          <PhotoAutoSendControl hunt={activeEvent} compact />
+        </div>
+      )}
+
       {appState === 'rules' && (
         <div ref={rulesRef}>
           <Rules hunt={activeEvent} isVisible={true} collapsed={false} onChangePath={activeEvent ? undefined : handleChangePath} currentPathId={selectedPathId || 'A'} onBack={activeEvent ? undefined : handleBackToPathSelection} onStart={handleStartHunt} rules={pack.rules} />

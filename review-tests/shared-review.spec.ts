@@ -60,6 +60,12 @@ async function join(page: Page, invite: string, name: string, path = 'A') {
   await page.getByRole('button',{name:'Back to event',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Choose photos to send'})).toBeVisible();
 }
+async function selectDevicePhotos(page: Page) {
+  const picks = page.getByRole('list', { name: 'Your photos', exact: true }).getByRole('button', { pressed: false });
+  await expect(picks.first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send photos', exact: true })).toBeDisabled();
+  while (await picks.count()) await picks.first().click();
+}
 async function refreshLeader(page: Page) {
   await page.getByRole('button',{name:/^Updated /}).click();
   await expect(page.getByRole('button',{name:/^Updated /})).toBeVisible();
@@ -110,6 +116,7 @@ test('two team phones upload to one leader; private QR, clue comparison, present
   },expected.size);
   expect(actual).toEqual(Array.from(expected.data));
   await join(page,leader.invite,'Lost Sheep');
+  await selectDevicePhotos(page);
   await expect(page.getByRole('button',{name:'Send 1 photo',exact:true})).toBeEnabled();
   await page.getByRole('button',{name:'Send 1 photo',exact:true}).click();
   await expect(page.getByText('All 1 sent. The leader can see them now.')).toBeVisible();
@@ -119,6 +126,7 @@ test('two team phones upload to one leader; private QR, clue comparison, present
   const team2 = await team2Context.newPage();
   await capture(team2,'#d6c9f1','Trailblazers');
   await join(team2,leader.invite,'Trailblazers','B');
+  await selectDevicePhotos(team2);
   await team2.getByRole('button',{name:'Send 1 photo',exact:true}).click();
   await expect(team2.getByText('All 1 sent. The leader can see them now.')).toBeVisible();
   await refreshLeader(leader.page);
@@ -169,7 +177,7 @@ test('two team phones upload to one leader; private QR, clue comparison, present
   await expect(grid.getByRole('button',{name:/full screen/})).toHaveCount(1);
   await page.getByRole('button',{name:'Refresh sent status'}).click();
   await expect(page.getByRole('button',{name:'#1 A star or a guiding sign',exact:true})).toBeEnabled();
-  await page.getByRole('button',{name:'Select all',exact:true}).click();
+  await selectDevicePhotos(page);
   await page.getByRole('button',{name:'Send 1 photo',exact:true}).click();
   await expect(page.getByText('All 1 sent. The leader can see them now.')).toBeVisible();
   await expect.poll(async()=>(await snapshot(leader.page)).photos.length).toBe(2);
@@ -199,6 +207,7 @@ test('lost upload response retries safely; offline reload, saved sessions and li
   await expect.poll(async()=>(await storedPhotos(page)).length).toBe(2);
   const leader=await makeLeader(browser,baseURL!,`Retry session ${info.project.name}`);
   await join(page,leader.invite,'Retry Team');
+  await selectDevicePhotos(page);
   // Simulate losing the first success response after the real server commits.
   // WebKit's service-worker-controlled XHR bypasses Playwright page.route, so
   // inject the failure at the response callback instead of mocking the API.
@@ -224,14 +233,14 @@ test('lost upload response retries safely; offline reload, saved sessions and li
   expect((await storedPhotos(page))).toHaveLength(2);
   await page.context().setOffline(false);
   await page.getByRole('button',{name:'Try again',exact:true}).click();
-  await expect(page.getByText('Everything on this phone has been sent.')).toBeVisible();
+  await expect(page.getByText('All photos listed here have been sent.')).toBeVisible();
   await page.getByRole('button',{name:'All events',exact:true}).click();
   await page.getByRole('button',{name:'Join an event',exact:true}).click();
   await page.getByRole('textbox',{name:'Or paste the link they sent',exact:true}).fill('https://unrelated.example/#event=11111111-1111-4111-8111-111111111111&leader='+'A'.repeat(43));
   await page.getByRole('button',{name:'Open link',exact:true}).click();
   await expect(page.getByText(/doesn’t look like a group event link/)).toBeVisible();
   await page.getByRole('button',{name:`Open Retry session ${info.project.name}`,exact:true}).click();
-  await expect(page.getByText('Everything on this phone has been sent.')).toBeVisible();
+  await expect(page.getByText('All photos listed here have been sent.')).toBeVisible();
   await page.getByRole('button',{name:'All events',exact:true}).click();
   await page.getByRole('button',{name:'Back to games',exact:true}).click();
   await expect(page.locator('.gl-card')).toHaveCount(PACKS.length);
@@ -249,6 +258,7 @@ test('teams delete single or all cloud copies, including from another device aft
   const originals = await storedPhotos(page);
   const leader = await makeLeader(browser,baseURL!,`Cloud deletion ${info.project.name}`);
   await join(page,leader.invite,'Cloud cleanup');
+  await selectDevicePhotos(page);
   await page.getByRole('button',{name:'Send 3 photos',exact:true}).click();
   await expect(page.getByText('All 3 sent. The leader can see them now.')).toBeVisible();
   const teamLink = page.url();
@@ -256,6 +266,7 @@ test('teams delete single or all cloud copies, including from another device aft
   const other = await otherContext.newPage();
   await capture(other,'#d6c9f1','Keep my photo');
   await join(other,leader.invite,'Keep my photo','B');
+  await selectDevicePhotos(other);
   await other.getByRole('button',{name:'Send 1 photo',exact:true}).click();
   await expect(other.getByText('All 1 sent. The leader can see them now.')).toBeVisible();
 
@@ -344,6 +355,9 @@ test('joining sets up an isolated team hunt and returns directly to its event', 
   await page.getByRole('button', {name:'Close photo gallery',exact:true}).click();
   await openSharingMenu(page);await page.getByRole('button', {name:/Event & photos/}).click();
   expect(page.url()).toBe(teamLink);
+  await expect(page.getByText('Device-only hunt', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Select all new' }).click();
+  await expect(page.getByRole('button', { name: 'Send 1 photo', exact: true })).toBeEnabled();
   await expect(page.getByRole('region', {name:'Your event hunt'})).toBeVisible();
   await page.screenshot({path:info.outputPath('event-team-ready.png'),fullPage:true});
   // Re-scanning the invitation reuses the existing team, without duplicate entry.

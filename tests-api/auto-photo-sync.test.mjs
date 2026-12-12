@@ -22,6 +22,10 @@ test('leader default is explicit, editable with revision, and absent old-client 
 test('local deletion is private and idempotent, and blocks late automatic uploads before and after sending',async()=>{
  const e=await create(),t=await join(e),other=await join(e,'Other');
  assert.equal((await remove(t.access,'not-sent-yet')).status,200);assert.equal((await remove(t.access,'not-sent-yet')).status,200);
+ assert.deepEqual((await state(t.access)).removedPhotoIds,['not-sent-yet']);
+ assert.deepEqual((await state(other.access)).removedPhotoIds,[]);
+ assert.equal((await state(e.invite)).removedPhotoIds,undefined);
+ assert.equal((await state(e.access)).removedPhotoIds,undefined);
  const late=await upload(t.access,'not-sent-yet');assert.equal(late.status,409);assert.equal((await late.json()).code,'PHOTO_REMOVED');
  assert.equal((await upload(other.access,'not-sent-yet')).status,201);
  const sent=await upload(t.access,'sent');assert.equal(sent.status,201);const photo=(await sent.json()).photo;

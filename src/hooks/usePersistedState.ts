@@ -1,3 +1,4 @@
+import { readHuntValue, writeHuntValue } from '@/lib/huntStorage';
 import { useState, useCallback, useEffect } from 'react';
 
 // Helper to handle Set serialization
@@ -25,7 +26,7 @@ export function usePersistedState<T>(key: string, defaultValue: T): [T, (newValu
   const [value, setValue] = useState<T>(() => {
     if (typeof window !== 'undefined') {
       try {
-        const stored = localStorage.getItem(key);
+        const stored = readHuntValue(key);
         return stored ? fromStoredValue(stored, defaultValue) : defaultValue;
       } catch {
         return defaultValue;
@@ -37,13 +38,13 @@ export function usePersistedState<T>(key: string, defaultValue: T): [T, (newValu
   const setPersistedValue = useCallback((newValue: T | ((prev: T) => T)) => {
     setValue((prev: T) => {
       const finalValue = typeof newValue === 'function' ? (newValue as (prev: T) => T)(prev) : newValue;
-      localStorage.setItem(key, toStoredValue(finalValue));
+      writeHuntValue(key, toStoredValue(finalValue));
       return finalValue;
     });
   }, [key]);
 
   const clearValue = useCallback(() => {
-    localStorage.removeItem(key);
+    writeHuntValue(key, null);
     setValue(defaultValue);
   }, [key, defaultValue]);
 

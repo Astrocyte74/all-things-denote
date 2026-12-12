@@ -302,3 +302,18 @@ test('new worker waits for approval and updating preserves the current challenge
     await writeFile('dist/sw.js', original);
   }
 });
+
+test('blocked browser writes keep the hunt usable and warn before a reload', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (this === localStorage) throw new DOMException('Full', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+  });
+  await page.getByRole('button', { name: 'Mark as done', exact: true }).click();
+  await expect(page.getByText(/Keep this tab open/)).toBeVisible();
+  await page.getByRole('button', { name: 'Next clue', exact: true }).click();
+  await expect(page.getByRole('status', { name: '1 of 15 clues done' })).toBeAttached();
+});

@@ -49,6 +49,8 @@ export function TeamView({ access, snapshot, refresh, onPlay }: TeamViewProps) {
   const [local, setLocal] = useState<PhotoSummary[] | null>(null);
   const [localError, setLocalError] = useState(false);
   const [excluded, setExcludedState] = useState<Set<string>>(new Set());
+  // Device-only and deleted photos require an individual tap on this visit.
+  const [optedIn, setOptedIn] = useState<Set<string>>(new Set());
   const choicesLoaded = useRef(false);
   const [status, setStatus] = useState<Record<string, Status>>({});
   const [sentNow, setSentNow] = useState<Record<string, ReviewPhoto>>({});
@@ -81,7 +83,7 @@ export function TeamView({ access, snapshot, refresh, onPlay }: TeamViewProps) {
       .then(photos => {
         if (cancelled) return;
         const scoped = photos.filter(photo => !photo.huntId || photo.huntId === huntId)
-          .sort((a, b) => a.challengeNumber - b.challengeNumber || a.timestamp - b.timestamp);
+          .sort((a, b) => Number(!a.huntId) - Number(!b.huntId) || a.challengeNumber - b.challengeNumber || a.timestamp - b.timestamp);
         if (!choicesLoaded.current) {
           setExcludedState(readExclusions(huntId, event.id, scoped));
           choicesLoaded.current = true;
@@ -104,20 +106,32 @@ export function TeamView({ access, snapshot, refresh, onPlay }: TeamViewProps) {
   }, [snapshot.photos, team, sentNow, removed]);
 
   const pending = (local ?? []).filter(photo => !uploaded.has(photo.id));
-  const toSend = pending.filter(photo => !excluded.has(photo.id));
+  const deletedIds = new Set([...(snapshot.removedPhotoIds ?? []), ...removed]);
+  const needsOptIn = (photo: PhotoSummary) => !photo.huntId || deletedIds.has(photo.id);
+  const selected = (photo: PhotoSummary) => needsOptIn(photo) ? optedIn.has(photo.id) : !excluded.has(photo.id);
+  const toSend = pending.filter(selected);
 
   const setExcluded = (next: Set<string>) => {
     setExcludedState(next);
     try { sessionStorage.setItem(`reviewExcluded:${huntId}`, JSON.stringify([...next])); } catch { /* in-memory selection still works */ }
   };
-  const toggle = (id: string) => {
+  const toggle = (photo: PhotoSummary) => {
+    const { id } = photo;
+    if (needsOptIn(photo)) {
+      const next = new Set(optedIn);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      setOptedIn(next);
+      return;
+    }
     const next = new Set(excluded);
     if (next.has(id)) next.delete(id); else next.add(id);
     setExcluded(next);
   };
   const selectPending = (select: boolean) => {
     const next = new Set(excluded);
+    if (!select) setOptedIn(new Set());
     for (const photo of pending) {
+      if (needsOptIn(photo)) continue;
       if (select) next.delete(photo.id); else next.add(photo.id);
     }
     setExcluded(next);
@@ -145,9 +159,13 @@ export function TeamView({ access, snapshot, refresh, onPlay }: TeamViewProps) {
       setStatus(prev => ({ ...prev, [photo.id]: { state: 'uploading', percent: 0 } }));
       try {
         const original = await getStoredPhoto(photo.id);
-        const result = await uploadReviewPhoto(access, original, percent => setStatus(prev => ({ ...prev, [photo.id]: { state: 'uploading', percent } })));
+        const result = await uploadReviewPhoto(access, original, percent => setStatus(prev => ({ ...prev, [photo.id]: { state: 'uploading', percent } })), {
+          // Respect a deletion made since the last refresh unless explicitly restoring.
+          automatic: !deletedIds.has(photo.id),
+        });
         await cancelPhotoUpload(eventHuntId(event.id, team!.id), photo.id);
         ok += 1;
+        setOptedIn(prev => { const next = new Set(prev); next.delete(photo.id); return next; });
         nextExcluded.add(photo.id);
         setSentNow(prev => ({ ...prev, [photo.id]: result }));
         setRemoved(prev => { if (!prev.has(photo.id)) return prev; const next = new Set(prev); next.delete(photo.id); return next; });
@@ -207,6 +225,7 @@ export function TeamView({ access, snapshot, refresh, onPlay }: TeamViewProps) {
     }
   };
 
+  const remaining = Object.values(status).filter(item => item.state !== 'error').length;
   const uploadedCount = uploaded.size;
 
   return (
@@ -248,7 +267,8 @@ export function TeamView({ access, snapshot, refresh, onPlay }: TeamViewProps) {
 
       <h2 className="font-display text-2xl">Choose photos to send</h2>
       <p className="mt-1 text-sm font-semibold text-ink/70">
-        New unsent photos start selected. Tap one to leave it out of this send. Your leader sees the photos you send under “{team?.name ?? 'your team'}”. Use Save in the gallery to keep a copy after the hunt.
+        New photos from this hunt start selected. Tap to change what your leader sees.
+        {pending.some(needsOptIn) && <strong className="mt-2 block rounded-xl bg-sun-soft p-3 text-ink">Tap device-only or removed photos individually to share them with this event.</strong>}
       </p>
 
       {localError ? (
@@ -264,9 +284,9 @@ export function TeamView({ access, snapshot, refresh, onPlay }: TeamViewProps) {
       ) : (
         <>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button type="button" disabled={busy || !pending.length} onClick={() => selectPending(true)} className="btn-3d btn-white min-h-10 rounded-full px-4 text-sm font-extrabold text-ink">Select all</button>
+            <button type="button" disabled={busy || !pending.some(photo => !needsOptIn(photo))} onClick={() => selectPending(true)} className="btn-3d btn-white min-h-10 rounded-full px-4 text-sm font-extrabold text-ink">Select all new</button>
             <button type="button" disabled={busy || !toSend.length} onClick={() => selectPending(false)} className="btn-3d btn-white min-h-10 rounded-full px-4 text-sm font-extrabold text-ink">Clear</button>
-            <button type="button" onClick={onPlay} className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold text-ink/70 underline-offset-4 hover:underline">
+            <button type="button" disabled={busy} onClick={onPlay} className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold text-ink/70 underline-offset-4 hover:underline">
               <Play className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" /> Keep playing
             </button>
           </div>
@@ -275,14 +295,16 @@ export function TeamView({ access, snapshot, refresh, onPlay }: TeamViewProps) {
             {local.map(photo => {
               const remote = uploaded.get(photo.id);
               const state = status[photo.id];
-              const isSelected = !remote && !excluded.has(photo.id);
+              const isSelected = !remote && selected(photo);
+              const source = !remote && needsOptIn(photo) ? (deletedIds.has(photo.id) ? 'Removed from event' : 'Device-only hunt') : '';
               return (
                 <li key={photo.id} className="relative">
                   <button
                     type="button"
                     disabled={Boolean(remote) || busy || event.closed}
-                    onClick={() => toggle(photo.id)}
+                    onClick={() => toggle(photo)}
                     aria-pressed={remote ? undefined : isSelected}
+                    aria-description={source || undefined}
                     aria-label={`#${photo.challengeNumber} ${photo.challengeTitle}${remote ? ', sent' : isSelected ? ', selected' : ''}`}
                     className={`sr-pick block w-full overflow-hidden rounded-2xl border-2 border-ink bg-cream text-left ${isSelected ? 'sr-pick--on' : ''} ${remote ? 'sr-pick--sent' : ''}`}
                   >
@@ -290,6 +312,7 @@ export function TeamView({ access, snapshot, refresh, onPlay }: TeamViewProps) {
                       <LocalPhotoImage photoId={photo.id} alt="" loading="lazy" className="h-full w-full object-contain" />
                     </span>
                     <span className="block border-t-2 border-ink/15 px-2.5 py-2 text-xs font-extrabold leading-tight">
+                      {source && <span className="mb-1 block text-sm text-ink">{source}</span>}
                       #{photo.challengeNumber} {photo.challengeTitle}
                     </span>
                     {/* Status corner */}
@@ -325,8 +348,8 @@ export function TeamView({ access, snapshot, refresh, onPlay }: TeamViewProps) {
         <div className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper/95 px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-sm">
           <div className="mx-auto flex max-w-4xl flex-col gap-2 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1 text-sm font-bold" aria-live="polite">
-              {running ? `Sending ${toSend.length} ${toSend.length === 1 ? 'photo' : 'photos'}… keep this page open.`
-                : !pending.length ? summary && !summary.failed ? `All ${summary.ok} sent. The leader can see them now.` : 'Everything on this phone has been sent.'
+              {running ? `Sending ${remaining} ${remaining === 1 ? 'photo' : 'photos'}… keep this page open.`
+                : !pending.length ? summary && !summary.failed ? `All ${summary.ok} sent. The leader can see them now.` : 'All photos listed here have been sent.'
                 : summary?.stopped ? <span>{summary.ok > 0 && `${summary.ok} sent. `}{summary.stopped}</span>
                 : summary && summary.failed ? `${summary.ok} sent, ${summary.failed} not sent. Retry the rest.`
                 : `${toSend.length} of ${pending.length} unsent ${pending.length === 1 ? 'photo' : 'photos'} selected`}

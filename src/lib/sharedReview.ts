@@ -45,6 +45,7 @@ export interface ReviewSnapshot {
   team?: ReviewTeam;
   teams: ReviewTeam[];
   photos: ReviewPhoto[];
+  removedPhotoIds?: string[];
   capacity?: { usedBytes: number; maxBytes: number; usedPhotos: number; maxPhotos: number };
   /** Only returned with leader access. Never put this in a leader link. */
   joinToken?: string;
@@ -73,7 +74,9 @@ async function request<T>(path: string, access?: EventAccess, options: RequestIn
   if (typeof options.body === 'string') headers.set('Content-Type', 'application/json');
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, { ...options, signal: options.signal ?? AbortSignal.timeout(20000), headers, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    const timeout = AbortSignal.timeout(20_000);
+    const signal = options.signal && AbortSignal.any ? AbortSignal.any([options.signal, timeout]) : timeout;
+    response = await fetch(`${API_BASE}${path}`, { ...options, signal, headers, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
   } catch { throw new ReviewError('Could not connect. Check your connection and retry; your photos are still on this device.', 0); }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
@@ -102,7 +105,7 @@ export function rememberReview(access: EventAccess, event: ReviewEvent) {
 }
 
 export function forgetReview(eventId: string) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(getSavedReviews().filter(item => item.access.eventId !== eventId)));
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getSavedReviews().filter(item => item.access.eventId !== eventId))); } catch { /* The event may already be deleted. */ }
 }
 
 export function readReviewRoute(): ReviewRoute | null {
@@ -159,14 +162,20 @@ export async function fetchReview(access: EventAccess): Promise<ReviewSnapshot> 
   return snapshot;
 }
 
+const pendingJoins = new Map<string, string>();
+
 export async function joinReview(access: EventAccess, name: string, pathId?: string, nameSource?: 'suggested' | 'custom' | 'random'): Promise<{ access: EventAccess; snapshot: ReviewSnapshot }> {
   // Keep the same credential across network retries, so one team is never registered twice.
   const key = `reviewJoinPending:${access.eventId}`;
-  let token = sessionStorage.getItem(key);
-  if (!token || !TOKEN.test(token)) { token = randomToken(); sessionStorage.setItem(key, token); }
+  let token = pendingJoins.get(key);
+  try { token ??= sessionStorage.getItem(key) ?? undefined; } catch { /* This tab can still retry. */ }
+  if (!token || !TOKEN.test(token)) token = randomToken();
+  pendingJoins.set(key, token);
+  try { sessionStorage.setItem(key, token); } catch { /* Keep the in-memory credential. */ }
   const result = await request<{ access: EventAccess; snapshot: ReviewSnapshot }>(`/events/${access.eventId}/teams`, access, { method: 'POST', body: JSON.stringify({ name, pathId, token, nameSource }) });
   rememberReview(result.access, result.snapshot.event);
-  sessionStorage.removeItem(key);
+  pendingJoins.delete(key);
+  try { sessionStorage.removeItem(key); } catch { /* Registration already succeeded. */ }
   return result;
 }
 

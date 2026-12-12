@@ -64,10 +64,12 @@ export function startProgressSync() {
         } catch (error) {
           if (error instanceof ReviewError && [401, 403, 404, 410].includes(error.status)) {
             const latest = read(); delete latest[key]; write(latest);
+            continue;
           }
           // Network failures remain queued. No toast interrupts the game.
           failed = true;
-          break;
+          // A rejected update for an old event must not starve the current hunt.
+          if (!(error instanceof ReviewError) || !error.status || error.status >= 500) break;
         }
       }
     } finally {

@@ -32,6 +32,8 @@ export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh,
   const freeSize = freeMiB > 0 && freeMiB < 1 ? 'Under 1' : Math.floor(freeMiB);
   const nearlyFull = capacity && (capacity.usedPhotos >= capacity.maxPhotos * 0.9 || capacity.usedBytes >= capacity.maxBytes * 0.9);
   const pack = getPackById(event.packId);
+  const waiting = snapshot.teams.reduce((sum, team) => sum + (team.photoStatus?.queuedUploads ?? 0), 0);
+  const hasErrors = snapshot.teams.some(team => team.photoStatus?.hasError);
   const joinLink = snapshot.joinToken ? reviewLink({ eventId: event.id, token: snapshot.joinToken, role: 'join' }) : null;
   const leaderLink = reviewLink(access);
   const [bigQr, setBigQr] = useState(showInvite);
@@ -50,13 +52,24 @@ export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh,
 
   // Modest polling, only while the page is visible.
   useEffect(() => {
-    const tick = () => { if (document.visibilityState === 'visible') void refresh(); };
-    const timer = window.setInterval(tick, POLL_MS);
+    let polling = false;
+    const tick = async () => {
+      if (polling || document.visibilityState !== 'visible') return;
+      polling = true;
+      try { await refresh(); } finally { polling = false; }
+    };
+    const timer = window.setInterval(tick, bigQr ? 5_000 : POLL_MS);
     const clock = window.setInterval(() => setNow(Date.now()), 5_000);
-    const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
+    const onVisible = () => { void tick(); };
+    window.addEventListener('online', onVisible);
     document.addEventListener('visibilitychange', onVisible);
-    return () => { clearInterval(timer); clearInterval(clock); document.removeEventListener('visibilitychange', onVisible); };
-  }, [refresh]);
+    return () => {
+      clearInterval(timer);
+      clearInterval(clock);
+      window.removeEventListener('online', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [refresh, bigQr]);
 
   const jumpTo = (id: string) => {
     const heading = document.getElementById(id);
@@ -162,6 +175,12 @@ export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh,
               {refreshing ? 'Refreshing…' : `Updated ${relativeTime(updatedAt, now)}`}
             </button>
           </div>
+          {(waiting > 0 || hasErrors) && (
+            <button type="button" onClick={() => jumpTo('sr-progress')} className="block min-h-11 w-full border-t-2 border-ink/10 bg-sun-soft px-3 py-2 text-left text-sm font-bold">
+              {waiting ? `${waiting} ${waiting === 1 ? 'photo' : 'photos'} waiting at last report. ` : 'A team reported a sharing issue. '}
+              {event.closed && waiting ? 'Reopen uploads to receive them.' : 'Check team progress ↓'}
+            </button>
+          )}
           {capacity && (
             <div className="border-t-2 border-ink/10 px-3 py-2 text-sm font-semibold">
               <div className="flex flex-wrap justify-between gap-x-3">
@@ -189,7 +208,7 @@ export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh,
                 <QrImage value={joinLink} label={`QR code to join ${event.title}`} className="mx-auto aspect-square w-full max-w-[240px]" />
               </button>
               <p className="mt-2 text-center text-sm font-semibold text-ink/70">
-                {event.closed ? 'Uploads are closed, so new teams can’t join.' : 'Teams scan with their phone camera. Any phone works.'}
+                {event.closed ? 'Uploads are closed, so new teams can’t join.' : 'Scan once per team. Use the same phone for the whole hunt.'}
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => void share()} className="btn-3d btn-sun inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl px-3 text-sm font-extrabold text-ink">
@@ -235,7 +254,7 @@ export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh,
             </div>
             {!event.closed && <div>
               <h3 className="font-extrabold">Uploads</h3>
-              <p className="mt-1 text-sm font-semibold text-ink/70">Close when you start reviewing. You can still see and download everything.</p>
+              <p className="mt-1 text-sm font-semibold text-ink/70">Closing pauses uploads and stops new teams joining. Check for waiting photos first. You can present while uploads stay open.</p>
               <button type="button" onClick={() => void toggleClosed()} disabled={toggling} className="btn-3d btn-white mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-2xl px-4 text-sm font-extrabold text-ink">
                 {toggling ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={3} aria-hidden="true" /> : <Lock className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />}
                 Close uploads
@@ -261,12 +280,12 @@ export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh,
           refresh={refresh}
         />
       )}
-      {bigQr && joinLink && <BigQr link={joinLink} title={event.title} gameTitle={pack.title} onClose={() => setBigQr(false)} />}
+      {bigQr && joinLink && <BigQr count={snapshot.teams.length} stale={Boolean(refreshError)} closed={event.closed} link={joinLink} title={event.title} gameTitle={pack.title} onClose={() => setBigQr(false)} />}
     </div>
   );
 }
 
-function BigQr({ link, title, gameTitle, onClose }: { link: string; title: string; gameTitle: string; onClose: () => void }) {
+function BigQr({ count, stale, closed, link, title, gameTitle, onClose }: { count: number; stale: boolean; closed: boolean; link: string; title: string; gameTitle: string; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -288,7 +307,12 @@ function BigQr({ link, title, gameTitle, onClose }: { link: string; title: strin
           <QrImage value={link} label={`QR code to join ${title}`} className="aspect-square w-[min(78vw,62dvh,calc(100cqh-2rem))]" />
         </div>
       </div>
-      <p className="max-w-md text-sm font-bold text-ink/70">Open your phone camera and point it at the code. One phone per team is enough.</p>
+      <div className="text-center">
+        <p role="status" className={`inline-block rounded-full border-2 border-ink px-4 py-1 font-display text-lg ${closed || stale ? 'bg-sun-soft' : 'bg-go-soft'}`}>
+          {count} {count === 1 ? 'team' : 'teams'} joined{stale ? ' · Update failed' : ''}
+        </p>
+        <p className="mt-2 text-sm font-bold text-ink/80">{closed ? 'Joining is paused. Reopen uploads to let teams in.' : 'Scan with one phone per team. Keep using that phone.'}</p>
+      </div>
     </dialog>
   );
 }
