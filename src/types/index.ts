@@ -47,6 +47,8 @@ export interface Path {
   id: string;
   name: string;
   description: string;
+  /** Where to send the team before the first clue, when the route has a physical start. */
+  startLocation?: string;
   order: number[];
 }
 

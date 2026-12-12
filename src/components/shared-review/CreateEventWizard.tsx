@@ -269,6 +269,7 @@ function GameStep({ gameId, onChoose }: { gameId: string; onChoose: (id: string)
 function GamePreview({ pack }: { pack: GamePack }) {
   const clues = packClues(pack.id);
   const sample = clues[0]?.challenge;
+  const hasStarts = pack.paths.every(path => path.startLocation);
   return (
     <div className="border-t-2 border-dashed border-ink/25 px-3 pb-3 pt-2.5">
       <p className="text-[0.95rem] font-medium leading-snug text-ink/85">{pack.library.summary}</p>
@@ -277,6 +278,16 @@ function GamePreview({ pack }: { pack: GamePack }) {
         <li className="flex items-center gap-1"><Camera className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />{clues.length} photo clues</li>
         {pack.paths.length > 1 && <li className="flex items-center gap-1"><Route className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />{pack.paths.length} paths, balanced for you</li>}
       </ul>
+      {hasStarts && (
+        <div className="mt-2.5">
+          <p className="text-xs font-extrabold text-ink/75">Where teams start</p>
+          <ul className="mt-1 grid grid-cols-2 gap-x-2 gap-y-1 text-xs font-semibold">
+            {pack.paths.map(path => (
+              <li key={path.id} className="flex items-baseline gap-1.5"><strong>{path.id}</strong> {path.startLocation}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {sample && (
         <div className="mt-2.5 rounded-xl border-2 border-ink/20 bg-white/70 p-2.5">
           <p className="text-[0.68rem] font-extrabold uppercase tracking-wider text-ink/60">Sample clue</p>
@@ -288,7 +299,7 @@ function GamePreview({ pack }: { pack: GamePack }) {
           ) : sample.photoTarget && (
             <p className="mt-0.5 text-sm font-semibold leading-snug text-ink/75">{sample.photoTarget}</p>
           )}
-          <p className="mt-1.5 text-xs font-semibold text-ink/60">Teams snap a photo for each clue, then you compare them together.</p>
+          <p className="mt-1.5 text-xs font-semibold text-ink/60">Teams can take photos to compare later or mark finds as done without a photo.</p>
         </div>
       )}
     </div>

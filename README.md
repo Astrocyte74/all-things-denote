@@ -36,6 +36,19 @@ home, **Continue your hunt** skips setup. **Reset progress** keeps photos;
 **Start fresh** clears progress and photos for the selected local game or event
 team only. An event hunt keeps its event, team name and path after a reset.
 
+## Hosting the Christmas Store Hunt
+
+Choose **Christmas** for a large store with clothing, groceries, kitchenware, toys,
+cards or gift wrap, and cleaning supplies. Check with the store about group visits
+and photography. Set a meeting place and return time before teams head out.
+
+Each team solves two clues per department. Event paths A–F start in the six
+departments above, in order, then loop around. For independent play, give each
+team a different path. Keep aisles clear and leave merchandise in place.
+If photos are off limits, teams can point out their finds, tap **Mark as done**
+and discuss the questions. At the end, have each team describe its most
+surprising find and let the others guess the Christmas connection.
+
 ## Hosting Scripture Freeze Frames
 
 Choose **Start an event → Scripture Freeze Frames** and share the invite. Each

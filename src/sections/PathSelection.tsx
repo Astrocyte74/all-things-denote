@@ -77,7 +77,7 @@ export function PathSelection({ onPathSelected, onBack, initialPathId, pack, tea
             and explore together. Each team should pick a different path.
           </p>
           <p className="animate-rise-in mx-auto mt-2 max-w-xl text-sm font-semibold text-ink/70" style={{ animationDelay: '0.2s' }}>
-            Each dot is a challenge, in the order you will find it. Colors match the {categories.length} themes.
+            Each dot is a clue. Matching colors show which clues go together.
           </p>
         </div>
 

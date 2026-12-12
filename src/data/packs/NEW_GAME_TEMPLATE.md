@@ -125,6 +125,11 @@ count chips, category theme maps, and bonus artwork maps. Do not maintain those
 derived fields by hand. The six routes cover every clue; very short games may
 have some identical route orders.
 
+When the hunt has physical stops, use the optional `buildPaths(categories)`
+callback to rotate the numbered groups as in the Christmas store hunt. Keep
+paths A–F for event assignment. Set `startLocation` on each path to show the
+leader where the teams start and tell each team where to go before the hunt.
+
 ### Scripture-first variation
 
 For an object hunt, `title` and `photoTarget` are the clue. Give teams something

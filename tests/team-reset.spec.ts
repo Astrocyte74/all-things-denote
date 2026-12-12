@@ -183,7 +183,10 @@ test('long team names fit photo captions and the finish screen offers reset', as
     };
   });
   await start(page, 'W'.repeat(40));
-  await page.evaluate(ids => localStorage.setItem('completedChallenges:christmas', JSON.stringify(ids)), christmasPack.categories.flatMap(category => category.challenges.map(challenge => challenge.id)).slice(0, -1));
+  const firstNumber = christmasPack.paths.find(path => path.id === 'B')!.order[0];
+  const completed = christmasPack.categories.flatMap(category => category.challenges)
+    .filter(challenge => challenge.number !== firstNumber).map(challenge => challenge.id);
+  await page.evaluate(ids => localStorage.setItem('completedChallenges:christmas', JSON.stringify(ids)), completed);
   await page.reload();
   await capture(page, 100, 180);
   await expect(page.getByRole('heading', { name: 'Hunt complete!' })).toBeVisible();

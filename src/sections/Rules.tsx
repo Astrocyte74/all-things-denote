@@ -10,6 +10,7 @@ interface RulesProps {
   collapsed?: boolean;
   onChangePath?: () => void;
   currentPathId?: string;
+  startLocation?: string;
   onBack?: () => void;
   onStart?: () => void;
   rules: Rule[];
@@ -21,7 +22,7 @@ const ruleMeta: Record<string, { icon: React.ReactNode; color: string }> = {
   'rule-3': { icon: <Heart className="h-5 w-5" strokeWidth={2.5} />, color: '#FF6B6B' },
 };
 
-export function Rules({ hunt, collapsed = false, onChangePath, currentPathId = 'A', onBack, onStart, rules }: RulesProps) {
+export function Rules({ hunt, collapsed = false, onChangePath, currentPathId = 'A', startLocation, onBack, onStart, rules }: RulesProps) {
   const [isExpandedState, setIsExpandedState] = useState(!collapsed);
   const isExpanded = collapsed ? isExpandedState : true;
 
@@ -59,7 +60,13 @@ export function Rules({ hunt, collapsed = false, onChangePath, currentPathId = '
               </button>
             )}
           </div>
-          <p className="mt-2 text-sm font-semibold text-ink/80">{hunt ? 'Stay together. Take turns with the phone and ask before photographing people.' : 'Snap photos, talk it over, and explore together.'}</p>
+          {startLocation ? (
+            <p className="mt-3 inline-flex items-center gap-2 rounded-2xl border-2 border-ink bg-grape-soft px-3 py-2 font-extrabold text-ink">
+              <Map className="h-5 w-5 shrink-0" aria-hidden="true" /> Path {currentPathId} · Start in {startLocation}
+            </p>
+          ) : (
+            <p className="mt-2 text-sm font-semibold text-ink/80">{hunt ? 'Stay together. Take turns with the phone and ask before photographing people.' : 'Snap photos, talk it over, and explore together.'}</p>
+          )}
         </div>
 
         {/* Rules are information, not buttons, so they stay flat (no pressable shadow) */}

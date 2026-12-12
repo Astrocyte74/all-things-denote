@@ -1,5 +1,6 @@
 import { openChecklist, openMoreOptions } from './hunt-controls';
 import { test, expect, type Page } from '@playwright/test';
+import { christmasPack } from '../src/data/packs/christmasPack';
 import { PACKS } from '../src/data/packs';
 import { scriptureFreezeFramesPack } from '../src/data/packs/scriptureFreezeFramesPack';
 import { scriptureDetectivesPack } from '../src/data/packs/scriptureDetectivesPack';
@@ -48,6 +49,21 @@ test('library presents every registered game and opens every detail page on phon
   expect(await page.locator('button button').count()).toBe(0);
 });
 
+test('Christmas paths spread teams across six departments and keep each pair of clues together', () => {
+  const { paths, categories } = christmasPack;
+  expect(paths.map(path => path.id)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+  expect(categories).toHaveLength(6);
+  const departments = categories.flatMap(group => group.challenges.map(() => group.title));
+  for (let step = 0; step < 12; step += 2) {
+    const stops = paths.map(path => departments[path.order[step] - 1]);
+    expect(new Set(stops).size).toBe(6);
+    for (const [i, path] of paths.entries()) {
+      expect(departments[path.order[step + 1] - 1]).toBe(stops[i]);
+      if (step === 0) expect(path.name).toContain(stops[i]);
+    }
+  }
+});
+
 test('switching games preserves independent progress, paths, and the viewed clue', async ({ page }) => {
   await page.goto('./');
   await play(page, 'Christmas', 'B');
@@ -59,7 +75,8 @@ test('switching games preserves independent progress, paths, and the viewed clue
   await page.getByRole('button', { name: 'Next clue', exact: true }).last().click();
   await library(page);
   await page.getByRole('button', { name: 'Continue Christmas', exact: true }).click();
-  await expect(page.getByLabel('Clue #12', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Clue #3', { exact: true })).toBeVisible();
+  await expect(page.getByText('Groceries', { exact: true })).toBeVisible();
   await expect(page.getByText('Nailed it!', { exact: true })).toBeVisible();
   await library(page);
   await page.getByRole('button', { name: 'Continue Scripture Detectives', exact: true }).click();

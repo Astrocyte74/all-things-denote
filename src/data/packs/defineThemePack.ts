@@ -3,6 +3,7 @@ import type { CategoryTheme, Challenge, GamePack, Path, Rule } from '@/types';
 
 type ChallengeInput = Omit<Challenge, 'number' | 'completed'>;
 type ThemeInput = Omit<GamePack, 'categories' | 'paths' | 'categoryTheme' | 'statChips' | 'bonusItems' | 'bonusArt'> & {
+  buildPaths?: (categories: GamePack['categories']) => Path[];
   groups: {
     id: string;
     title: string;
@@ -32,7 +33,7 @@ export function createPaths(count: number): Path[] {
   return routes.map(([name, description, order], i) => ({ id: 'ABCDEF'[i], name: `Path ${'ABCDEF'[i]} - ${name}`, description, order: [...order] }));
 }
 
-export function defineThemePack({ groups, bonuses, ...details }: ThemeInput): GamePack {
+export function defineThemePack({ groups, bonuses, buildPaths, ...details }: ThemeInput): GamePack {
   let number = 0;
   const categoryTheme: Record<string, CategoryTheme> = {};
   const categories = groups.map(group => {
@@ -43,9 +44,10 @@ export function defineThemePack({ groups, bonuses, ...details }: ThemeInput): Ga
       challenges: group.challenges.map(challenge => ({ ...challenge, id: `${details.id}:${challenge.id}`, number: ++number, completed: false })),
     };
   });
+  const paths = buildPaths?.(categories) ?? createPaths(number);
   return {
-    ...details, categories, categoryTheme, paths: createPaths(number),
-    statChips: [{ emoji: '📸', label: `${number} challenges` }, { emoji: '👥', label: '6 team paths' }, { emoji: '📱', label: 'Bring a phone' }],
+    ...details, categories, categoryTheme, paths,
+    statChips: [{ emoji: '📸', label: `${number} challenges` }, { emoji: '👥', label: `${paths.length} team paths` }, { emoji: '📱', label: 'Bring a phone' }],
     bonusItems: bonuses.map(bonus => ({ ...bonus, id: `${details.id}:${bonus.id}`, icon: bonus.emoji, color: details.library.color })),
     bonusArt: Object.fromEntries(bonuses.map(bonus => [`${details.id}:${bonus.id}`, { art: bonus.art ?? '', emoji: bonus.emoji }])),
   };

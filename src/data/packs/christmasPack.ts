@@ -1,19 +1,19 @@
-import { defineThemePack, gameRules } from './defineThemePack';
+import { defineThemePack } from './defineThemePack';
 
 export const christmasPack = defineThemePack({
   id: 'christmas', title: 'Christmas',
-  tagline: 'Find the meaning behind the merry',
-  setting: 'the places you visit', locationLabel: 'At home or around town',
+  tagline: 'Find the Christmas story in the aisles',
+  setting: 'the store', locationLabel: 'At a large store',
   mascotArt: '', mascotEmoji: '🎄', mascotAlt: 'A Christmas tree topped with a star',
   scriptureCitation: 'Luke 2:10',
   scriptureQuote: '“I bring you good tidings of great joy, which shall be to all people.”',
-  blurb: 'Look beyond the wrapping paper. Find 12 everyday reminders of the birth, love, and light of Jesus Christ—Christmas decorations are welcome, but not required.',
+  blurb: 'Can you find a king’s crown in the kitchen aisle? Explore six departments, solve two clues in each and discover reminders of Jesus Christ in unexpected places.',
   naming: {
     label: 'Christmas names',
     titles: [
-      'Christmas Star Hunt', 'Follow the Star', 'Road to Bethlehem', 'A Night of Wonder',
-      'Christmas in Focus', 'The Great Gift Hunt', 'Light of the World', 'Christmas Clue Quest',
-      'Good Tidings', 'Joy to the World', 'The Bethlehem Trail', 'Find the Light',
+      'Christmas Store Hunt', 'Follow the Star', 'Bethlehem in the Aisles', 'A Night of Wonder',
+      'Christmas in the Aisles', 'The Great Gift Hunt', 'Light of the World', 'Christmas Clue Quest',
+      'Good Tidings in Groceries', 'Joy to the World', 'The Bethlehem Trail', 'Find the Light',
       'The Christmas Photo Hunt', 'A Star in the East', 'The First Christmas', 'Gifts of Christmas',
     ],
     teams: [
@@ -29,41 +29,147 @@ export const christmasPack = defineThemePack({
       'Frosty Foxes', 'Twinkle Lights', 'The Bell Ringers', 'The First Noel', 'Holly Rollers',
     ],
   },
-  library: { summary: 'Discover reminders of Christ in the Christmas season.', label: 'The joy of Christmas', color: '#F48F8F', soft: '#FFF0E8' },
-  discussionPrompt: 'Pick a photo that could help tell the Christmas story. Let someone guess the moment. Which detail would you point out to a person hearing about Jesus for the first time?',
-  rules: gameRules({ title: 'Find Christmas meaning', description: 'Ordinary objects count. You can play without a single decoration.\nTake turns finding a detail that points to Jesus Christ.\nLeave displays in place and stay in the area your leader chose.' }),
+  library: { summary: 'Discover the Christmas story in everyday items. Solve two clues in each of six departments.', label: 'Christmas story', color: '#F48F8F', soft: '#FFF0E8' },
+  discussionPrompt: 'Show your most surprising find without saying which clue it solved. Can another team guess how it connects to Jesus Christ? Then tell them what you saw in it.',
+  rules: [
+    { id: 'rule-1', icon: '📸', title: 'Two clues per stop', description: 'Follow the department name at the top of each clue. Take turns spotting and explaining finds.\nMissing a department? Try a nearby shelf or a picture on a package.' },
+    { id: 'rule-2', icon: '🚶', title: 'Leave room for shoppers', description: 'Walk together and keep aisles clear. Leave everything on the shelf. There’s nothing to buy.\nIf an aisle is busy, skip ahead and come back.' },
+    { id: 'rule-3', icon: '❤️', title: 'Respect store rules', description: 'Check with your leader before taking photos. Keep shoppers and staff out of the picture.\nNo photos allowed? Point out your find and tap “Mark as done.”' },
+    { id: 'rule-5', icon: '📱', title: 'Invite friends', description: 'One phone per team is enough.' },
+  ],
+  // Rotate whole departments so teams start apart and finish both clues before moving on.
+  buildPaths(departments) {
+    return departments.map((department, index) => {
+      const id = 'ABCDEF'[index];
+      const stops = [...departments.slice(index), ...departments.slice(0, index)];
+      return {
+        id,
+        startLocation: department.title,
+        name: `Path ${id} - Start in ${department.title}`,
+        description: `Solve two clues here, then head to ${stops[1].title}.`,
+        order: stops.flatMap(stop => stop.challenges.map(clue => clue.number)),
+      };
+    });
+  },
   groups: [
     {
-      id: 'night-of-wonder', title: 'A night of wonder', emoji: '⭐', color: '#FFB020', soft: '#FFF4D9',
+      id: 'clothing', title: 'Clothing', emoji: '🧣', color: '#FFB020', soft: '#FFF4D9',
       challenges: [
-        { id: 'star', title: 'A star or a guiding sign', photoTarget: 'Imagine a traveler has only your photo to find the way. Show what to follow and where it leads.', photoHint: 'Look for a star, an arrow or a row of lights. A path disappearing around a corner works too.', gospelConnection: 'What would you follow in this picture? The wise men followed a star. What helps you turn your attention to Jesus at Christmas?', scripture: 'Matthew 2:9–10' },
-        { id: 'cloth', title: 'Soft enough for a baby', photoTarget: 'Take a close-up of something soft enough to wrap a baby in. Can we tell how it feels just by looking?', photoHint: 'Look for folds, fluff or tiny loops in a scarf, sleeve or blanket. Keep it where it is.', gospelConnection: 'Mary wrapped Jesus in swaddling clothes. What does your photo help you imagine about caring for Him as a baby?', scripture: 'Luke 2:7' },
-        { id: 'shepherds', title: 'Who’s keeping watch?', photoTarget: 'Photograph a clue that someone looks after a living thing. Leave the caretaker out of the picture.', photoHint: 'A water bowl, a garden stake or a plant on a windowsill can tell a story.', gospelConnection: 'The shepherds were working that night. Who quietly looks after something every day? How could you thank them?', scripture: 'Luke 2:8–11' },
-        { id: 'good-news', title: 'News worth sharing', photoTarget: 'How would you get exciting news to a friend far away? Show the method and keep the message secret.', photoHint: 'Try an envelope, a mailbox or a teammate’s hand shaped like a phone. Leave names, addresses and screens out.', gospelConnection: 'Imagine you’re one of the shepherds. You have ten seconds to tell a friend the good news. What would you say first?', scripture: 'Luke 2:10–11' },
+        {
+          id: 'star', title: 'A star or a guiding sign',
+          photoTarget: 'Find a star you could wear. If the stars are hiding, find a sign that would guide a traveler to something warm to wear.',
+          photoHint: 'Scan socks and pajamas for a star. A sign for coats or sweaters works too.',
+          gospelConnection: 'The wise men followed a star to Jesus. Who has helped you find your way closer to Him? What did they do?',
+          scripture: 'Matthew 2:9–10',
+        },
+        {
+          id: 'cloth', title: 'Soft enough for a baby',
+          photoTarget: 'Find something soft enough to wrap a baby in. Zoom in until a teammate can see the texture but has to guess the garment.',
+          photoHint: 'Try the fuzzy cuff of a mitten, a fluffy hood or the tiny loops of a sock. Leave it on the rack.',
+          gospelConnection: 'Mary wrapped Jesus in swaddling clothes. Imagine caring for Him that night. What small thing would you want to do for Him?',
+          scripture: 'Luke 2:7',
+        },
       ],
     },
     {
-      id: 'gifts-of-christ', title: 'Gifts of the Savior', emoji: '🎁', color: '#F48F8F', soft: '#FFE7E4',
+      id: 'groceries', title: 'Groceries', emoji: '🥛', color: '#2FBF71', soft: '#DFF6E9',
       challenges: [
-        { id: 'light', title: 'One little light', photoTarget: 'Show a small light and something it makes visible in the same shot. Daylight counts.', photoHint: 'Try a reflection, a patch of window light or a bright spot on the ground.', gospelConnection: 'What would disappear without this light? How could you share Christ’s light with someone who feels left out of the fun?', scripture: 'John 1:4–5' },
-        { id: 'king', title: 'A crown in disguise', photoTarget: 'Find a crown shape hiding in an ordinary object. Try lining up a few points or curves in your photo.', photoHint: 'Try a row of roof peaks, the tips of leaves or a crown made from your team’s fingers.', gospelConnection: 'Isaiah calls Jesus the Prince of Peace. If you wore this crown for one day, what would you do to make peace?', scripture: 'Isaiah 9:6–7' },
-        { id: 'gift', title: 'A gift with a story', photoTarget: 'Find an everyday object that would make a thoughtful gift for someone you know. Show the detail that made you pick it.', photoHint: 'Think of a favorite color, an inside joke or a job you could do for them. No shopping needed.', gospelConnection: 'What makes your choice personal? What does the gift of Jesus tell you about how Heavenly Father feels about us?', scripture: 'John 3:16' },
-        { id: 'peace', title: 'Peace in a busy place', photoTarget: 'Make a peaceful picture in a busy spot. Choose what to leave outside the frame.', photoHint: 'Try a close-up of a still object or a quiet corner. A simple background can change the mood.', gospelConnection: 'What did you leave out of your photo? What could you leave out of a busy Christmas day to make room for Christ?', scripture: 'Luke 2:13–14' },
+        {
+          id: 'shepherds', title: 'The missing animal',
+          photoTarget: 'Find a food that took an animal’s help to make. Hide any animal pictures outside the frame. Can your team name the animal?',
+          photoHint: 'Think about who made the honey or where the milk in a chocolate bar came from.',
+          gospelConnection: 'Shepherds were working the night shift when an angel told them about Jesus. Who might still be working on Christmas night? How could you thank them?',
+          scripture: 'Luke 2:8–11',
+        },
+        {
+          id: 'good-news', title: 'A headline on a box',
+          photoTarget: 'Borrow one big word from a food package. Use it in a six-word headline announcing the birth of Jesus.',
+          photoHint: 'Look for words like “new,” “great” or “sweet.” Even a tiny word like “the” can get you started.',
+          gospelConnection: 'Read your headline aloud. The angel said the news was for all people. Who might especially need to hear your headline this Christmas?',
+          scripture: 'Luke 2:10–11',
+        },
       ],
     },
     {
-      id: 'carry-it-home', title: 'Carry Christmas home', emoji: '❤️', color: '#2FBF71', soft: '#DFF6E9',
+      id: 'kitchen', title: 'Kitchen', emoji: '🍴', color: '#38B6FF', soft: '#E0F3FF',
       challenges: [
-        { id: 'welcome', title: 'Room for one more', photoTarget: 'Imagine a guest has just arrived. Take a picture from their point of view that says there’s room for them.', photoHint: 'Look for an empty place, an open path or an inviting gesture. A teammate can offer a hand.', gospelConnection: 'Think of Mary and Joseph looking for room. What are the first words you could say to help a new person feel welcome?', scripture: 'Luke 2:7' },
-        { id: 'song', title: 'Can you hear this photo?', photoTarget: 'Photograph something that could make a beat or give a clue to a Christmas song. Let the team guess the tune.', photoHint: 'Try hands ready to clap or an object that appears in a carol. A musical instrument is optional.', gospelConnection: 'Which song did you have in mind? The angels praised God. What would you want to praise Him for today?', scripture: 'Luke 2:13–14' },
-        { id: 'love', title: 'A detail worth keeping', photoTarget: 'Capture one small detail from today that you’d like to remember next Christmas. Let a teammate guess why.', photoHint: 'Think of something that made you laugh, a color you’ll remember or a sign that someone helped.', gospelConnection: 'Mary took time to think about what had happened. Which moment with your team would you like to keep in your heart?', scripture: 'Luke 2:19' },
-        { id: 'serve', title: 'A secret act of service', photoTarget: 'Find a tool you could use to help someone before they notice. Show the tool and a clue to the job.', photoHint: 'Look for something that carries, cleans or puts things in order. A pair of helping hands works too.', gospelConnection: 'King Benjamin taught that serving others is serving God. Who could you help with this tool, and when?', scripture: 'Mosiah 2:17' },
+        {
+          id: 'light', title: 'Borrowed light',
+          photoTarget: 'Catch a bright spot on a kitchen tool that makes no light of its own. Can you tell where the light came from?',
+          photoHint: 'Look for a streak of light along a pan, a spoon or a glossy box. Keep faces out of reflections.',
+          gospelConnection: 'Your find reflects light from somewhere else. When have you caught a glimpse of Christ’s love in something another person did?',
+          scripture: 'John 1:4–5',
+        },
+        {
+          id: 'king', title: 'A crown in disguise',
+          photoTarget: 'Find a royal crown hiding in a kitchen item. Change your angle until the crown is all you see. Leave the item where it is.',
+          photoHint: 'Try the points of a fork, the loops of a whisk or the fluted edge of a baking pan. A picture on the box counts.',
+          gospelConnection: 'Isaiah calls Jesus the Prince of Peace. If you wore this crown, what could you say to help two friends stop arguing?',
+          scripture: 'Isaiah 9:6–7',
+        },
+      ],
+    },
+    {
+      id: 'toys', title: 'Toys & games', emoji: '🎲', color: '#F48F8F', soft: '#FFE7E4',
+      challenges: [
+        {
+          id: 'gift', title: 'The gift that takes two',
+          photoTarget: 'Find something that’s more fun with a partner. Show a detail on the box that suggests what the second person gets to do.',
+          photoHint: 'Look for a second controller, two team colors, a ball to catch or a puzzle big enough to share.',
+          gospelConnection: 'John tells us that God gave His Son because He loves us. Who would value your time more than this toy? What could you invite them to do for free?',
+          scripture: 'John 3:16',
+        },
+        {
+          id: 'peace', title: 'Silent night, noisy aisle',
+          photoTarget: 'Make the most peaceful picture you can in the toy aisle. Zoom in until the noise and excitement of the other toys disappear.',
+          photoHint: 'Look for a sleeping face, a tiny patch of sky on a box or one soft color on a stuffed animal.',
+          gospelConnection: 'The angels spoke of peace on earth. What did you leave out of this picture? What could you set aside for a few minutes to make room for Christ?',
+          scripture: 'Luke 2:13–14',
+        },
+      ],
+    },
+    {
+      id: 'cards', title: 'Cards & wrap', emoji: '🎁', color: '#A59BFF', soft: '#ECE9FF',
+      challenges: [
+        {
+          id: 'welcome', title: 'A card without words',
+          photoTarget: 'Find a design on a card, bag or wrapping paper that says “You’re welcome here.” Tell the whole story without showing any words.',
+          photoHint: 'Look for an open door, a warm light or a group with space for one more. A favorite color could welcome a particular friend.',
+          gospelConnection: 'Luke tells us there was no room for Mary and Joseph at the inn. If someone arrived alone at your next activity, what would you do in the first minute?',
+          scripture: 'Luke 2:7',
+        },
+        {
+          id: 'song', title: 'Name that carol',
+          photoTarget: 'Find a new design on a card, bag or wrapping paper that hints at a Christmas song. Can your teammates guess the tune without seeing the title?',
+          photoHint: 'A bell, a tree or a night sky can suggest a song. Even plain white paper could stand in for snow.',
+          gospelConnection: 'The angels praised God together. If you could add one line to their song, what would you thank God for?',
+          scripture: 'Luke 2:13–14',
+        },
+      ],
+    },
+    {
+      id: 'cleaning', title: 'Cleaning supplies', emoji: '🫧', color: '#FF9DE2', soft: '#FFE9F7',
+      challenges: [
+        {
+          id: 'love', title: 'The smell of Christmas',
+          photoTarget: 'Find a scent or picture on a label that brings back a Christmas memory. Let the team guess what it reminds you of. Keep every bottle closed.',
+          photoHint: 'Pine might mean a Christmas tree. Fresh laundry might mean a visit to Grandma’s. A picture or color on a box can spark a memory too.',
+          gospelConnection: 'Mary kept the events of that night in her heart. What Christmas moment would you want to remember years from now?',
+          scripture: 'Luke 2:19',
+        },
+        {
+          id: 'serve', title: 'After everyone goes home',
+          photoTarget: 'Imagine the Christmas party just ended. Find a tool for a job everyone forgot. Show only part of it and let a teammate guess the job.',
+          photoHint: 'Think about cookie crumbs, a trail of muddy footprints or the mountain of wrapping paper.',
+          gospelConnection: 'King Benjamin taught that serving others is serving God. Who usually does this job? When could you take their turn without being asked?',
+          scripture: 'Mosiah 2:17',
+        },
       ],
     },
   ],
   bonuses: [
-    { id: 'no-price-tag', title: 'No price tag', hint: 'Pick an object in your photos that could stand for a gift of your time.', connection: 'Offer the gift in one sentence. What would you do, for whom and when?', emoji: '🎁' },
-    { id: 'include-someone', title: 'An invitation', hint: 'Look at your welcome photo. Imagine a guest who doesn’t know anyone yet.', connection: 'Try out the first words of an invitation. How could you give them a real part in the activity?', emoji: '🏠' },
-    { id: 'remember', title: 'A Christmas postcard', hint: 'Choose a photo for the front of a Christmas card. Give it a caption of seven words or fewer.', connection: 'Read the caption aloud. What do you hope someone will remember about the Savior?', emoji: '⭐' },
+    { id: 'no-price-tag', title: 'No price tag', hint: 'Pick a find from any aisle. Turn it into a Christmas gift that costs nothing.', connection: 'Offer the gift in one sentence. What would you do, for whom and when?', emoji: '🎁' },
+    { id: 'include-someone', title: 'A seat at the table', hint: 'Choose one find from Groceries and one from Kitchen. Imagine hosting a Christmas meal with them.', connection: 'Who might be missing from the table? Practice inviting them in a way that feels personal.', emoji: '🍽️' },
+    { id: 'remember', title: 'The unlikely pair', hint: 'Pick two finds from different departments. Tell part of the Christmas story using both in 20 seconds.', connection: 'Which detail helped you picture the first Christmas in a new way?', emoji: '⭐' },
   ],
 });

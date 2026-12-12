@@ -304,7 +304,7 @@ function App() {
 
       {appState === 'rules' && (
         <div ref={rulesRef}>
-          <Rules hunt={activeEvent} isVisible={true} collapsed={false} onChangePath={activeEvent ? undefined : handleChangePath} currentPathId={selectedPathId || 'A'} onBack={activeEvent ? undefined : handleBackToPathSelection} onStart={handleStartHunt} rules={pack.rules} />
+          <Rules hunt={activeEvent} startLocation={selectedPath?.startLocation} isVisible={true} collapsed={false} onChangePath={activeEvent ? undefined : handleChangePath} currentPathId={selectedPathId || 'A'} onBack={activeEvent ? undefined : handleBackToPathSelection} onStart={handleStartHunt} rules={pack.rules} />
         </div>
       )}
 

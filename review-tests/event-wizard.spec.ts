@@ -140,8 +140,12 @@ test('Christmas offers five ready-to-use names and an extra team can still join'
   const select = (name:string) => page.getByRole('radio',{name,exact:true}).locator('..').click();
   await button('Start an event').click();
   await page.getByRole('radio',{name:/Christmas/}).locator('..').click();
+  await expect(page.getByText('Where teams start')).toBeVisible();
+  for (const path of getPackById('christmas').paths) {
+    await expect(page.getByText(`${path.id} ${path.startLocation}`, {exact:true})).toBeVisible();
+  }
   await button('Next').click();
-  await expect(page.getByRole('textbox',{name:'Event name'})).toHaveValue('Christmas Star Hunt');
+  await expect(page.getByRole('textbox',{name:'Event name'})).toHaveValue('Christmas Store Hunt');
   await button('Next').click();
   await expect(button('Create event & show QR')).toBeInViewport({ratio:1});
   await expect(page.getByRole('switch',{name:'Teams can type their own name'})).toBeChecked();
@@ -174,7 +178,10 @@ test('Christmas offers five ready-to-use names and an extra team can still join'
   await expect(page.getByRole('radio')).toHaveCount(6);
   await page.getByRole('radio').first().locator('..').click();
   await submitJoin(page).click();
-  await expect(button('Start the hunt on Path F')).toBeVisible();
+  await expect(page.getByText('Path F · Start in Cleaning supplies')).toBeVisible();
+  await button('Start the hunt on Path F').click();
+  await expect(page.getByLabel('Clue #11', {exact:true})).toBeVisible();
+  await expect(page.getByText('Cleaning supplies', {exact:true})).toBeVisible();
   const teams=(await state(page,event)).teams;
   expect(new Set(teams.map((t:{name:string})=>t.name)).size).toBe(6);
   expect(teams.every((t:{name:string})=>teamNameIdeas(getPackById('christmas')).includes(t.name))).toBeTruthy();
