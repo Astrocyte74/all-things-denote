@@ -12,7 +12,7 @@ A faith-based scavenger hunt app that helps youth discover spiritual significanc
 ## Features
 
 - Mobile-first design
-- Five games: Scavenger Hunt, Creation Quest, Christmas, Scripture Detectives, and Scripture Freeze Frames
+- Six games including separate Christmas hunts for stores and neighborhoods
 - Saved paths, optional team names, progress, and current challenges for each game
 - Labeled photos stored on this device, with save confirmation and retry
 - Gospel analogy prompts
@@ -35,6 +35,24 @@ Refreshing resumes an active hunt on the last viewed challenge. After going
 home, **Continue your hunt** skips setup. **Reset progress** keeps photos;
 **Start fresh** clears progress and photos for the selected local game or event
 team only. An event hunt keeps its event, team name and path after a reset.
+
+## Hosting Christmas Adventure
+
+Choose **Christmas Adventure** for neighborhood play. Each team picks an
+activity from each of the five categories in any order. One activity lights
+the category’s bulb. There are 38 ideas to choose from, and extra activities
+stay available without increasing a score. Teams can open **Our memories**
+after their first activity and share a story even if they finish early.
+
+Before the event, arrange visits with willing households. Give each team an
+adult leader and its own short list of stops, plus a meeting spot and a time to
+return. Keep addresses out of team names, photos and the app. Every category
+has an option that works without a visit. Bring cards and pens if available.
+
+Photos are optional. Personal visits and messages use **We did it** without a
+camera prompt. New events for this game default to manual photo sharing.
+Leaders see the categories explored and can open **Team stories** to discuss
+the chosen activities, including those completed without photos.
 
 ## Hosting the Christmas Store Hunt
 

@@ -44,10 +44,16 @@ export function defineThemePack({ groups, bonuses, buildPaths, ...details }: The
       challenges: group.challenges.map(challenge => ({ ...challenge, id: `${details.id}:${challenge.id}`, number: ++number, completed: false })),
     };
   });
-  const paths = buildPaths?.(categories) ?? createPaths(number);
+  // A single canonical order keeps saved hunt sessions compatible without a path picker.
+  const choice = details.playMode === 'choice';
+  const paths = choice ? createPaths(number).slice(0, 1) : buildPaths?.(categories) ?? createPaths(number);
   return {
     ...details, categories, categoryTheme, paths,
-    statChips: [{ emoji: '📸', label: `${number} challenges` }, { emoji: '👥', label: `${paths.length} team paths` }, { emoji: '📱', label: 'Bring a phone' }],
+    statChips: choice ? [
+      { emoji: '✨', label: `${categories.length} categories` },
+      { emoji: '💡', label: `${number} ideas` },
+      { emoji: '❤️', label: 'Any order' },
+    ] : [{ emoji: '📸', label: `${number} challenges` }, { emoji: '👥', label: `${paths.length} team paths` }, { emoji: '📱', label: 'Bring a phone' }],
     bonusItems: bonuses.map(bonus => ({ ...bonus, id: `${details.id}:${bonus.id}`, icon: bonus.emoji, color: details.library.color })),
     bonusArt: Object.fromEntries(bonuses.map(bonus => [`${details.id}:${bonus.id}`, { art: bonus.art ?? '', emoji: bonus.emoji }])),
   };
@@ -97,6 +103,7 @@ export function validatePacks(packs: GamePack[]) {
       if (path.order.length !== challenges.length || new Set(path.order).size !== challenges.length || path.order.some(n => n < 1 || n > challenges.length || !Number.isInteger(n))) throw new Error(`${pack.id}/${path.id}: path must visit each challenge exactly once`);
     }
     for (const category of pack.categories) {
+      if (pack.playMode === 'choice' && !category.challenges.length) throw new Error(`${category.id}: add at least one choice`);
       if (categoryIds.has(category.id)) throw new Error(`Duplicate category ID: ${category.id}`);
       categoryIds.add(category.id);
       if (!pack.categoryTheme[category.id]) throw new Error(`${category.id}: missing theme`);

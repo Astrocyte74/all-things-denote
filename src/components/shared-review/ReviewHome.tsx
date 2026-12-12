@@ -114,7 +114,7 @@ export function ReviewHome({ packId, intent, onBack }: ReviewHomeProps) {
           <strong>Scan your leader’s QR code</strong> using the button above, or paste their invite link below.
         </JoinStep>
         <JoinStep n={2} icon={<Users className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />}>
-          <strong>Pick your team name.</strong> Your game is set and your path is assigned automatically.
+          <strong>Pick your team name.</strong> Your leader has already chosen the game.
         </JoinStep>
         <JoinStep n={3} icon={<Send className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />}>
           <strong>Choose how to share.</strong> When you join, you can send new photos as you play or pick photos to send afterward.

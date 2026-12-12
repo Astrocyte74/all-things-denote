@@ -44,7 +44,7 @@ test('wizard preserves choices, previews games, refreshes ideas, and creates the
   await expect(input).toHaveValue(selected);
   await input.fill('Our own November adventure');
   await page.getByRole('button',{name:'Back',exact:true}).click();
-  await page.getByRole('radio',{name:/Christmas/}).locator('..').click();
+  await page.getByRole('radio',{name:/Christmas story/}).locator('..').click();
   await page.getByRole('button',{name:'Next',exact:true}).click();
   await expect(input).toHaveValue('Our own November adventure');
   await page.screenshot({path:info.outputPath('wizard-name-phone.png'),fullPage:true});
@@ -100,7 +100,7 @@ test('changing games updates automatic picks and keeps the leader’s edits', as
   await button('Start an event').click();
   for (const pack of PACKS) {
     const {teams,titles,label} = pack.naming!;
-    await page.getByRole('radio',{name:new RegExp(pack.title)}).locator('..').click();
+    await page.getByRole('radio',{name:pack.id === 'christmas' ? /Christmas story/ : new RegExp(pack.title)}).locator('..').click();
     await button('Next').click();
     await expect(page.getByRole('textbox',{name:'Event name'})).toHaveValue(titles[0]);
     const ideas = page.getByRole('list',{name:'Ideas'}).getByRole('button');
@@ -127,7 +127,7 @@ test('changing games updates automatic picks and keeps the leader’s edits', as
   await add.press('Enter');
   await button('Back').click();
   await button('Back').click();
-  await page.getByRole('radio',{name:/Christmas/}).locator('..').click();
+  await page.getByRole('radio',{name:/Christmas story/}).locator('..').click();
   await button('Next').click();
   await button('Next').click();
   await expect(button('Remove Youth Group')).toBeVisible();
@@ -139,7 +139,7 @@ test('Christmas offers five ready-to-use names and an extra team can still join'
   const button = (name:string) => page.getByRole('button',{name,exact:true});
   const select = (name:string) => page.getByRole('radio',{name,exact:true}).locator('..').click();
   await button('Start an event').click();
-  await page.getByRole('radio',{name:/Christmas/}).locator('..').click();
+  await page.getByRole('radio',{name:/Christmas story/}).locator('..').click();
   await expect(page.getByText('Where teams start')).toBeVisible();
   for (const path of getPackById('christmas').paths) {
     await expect(page.getByText(`${path.id} ${path.startLocation}`, {exact:true})).toBeVisible();
@@ -321,4 +321,63 @@ test('name libraries support all packs, local month ideas and fresh bounded batc
   }
   expect(new Set(TEAM_NAME_IDEAS.map(teamNameKey)).size).toBe(TEAM_NAME_IDEAS.length);
   expect(shuffledSuggestions(['One','One','Two'],6,['One'])).toEqual(['Two','One']);
+});
+
+test('Christmas Adventure shares categories and stories without requiring photos or a route', async ({page,browser,baseURL},info)=>{
+  const pack = getPackById('christmas-adventure');
+  const button = (name:string) => page.getByRole('button',{name,exact:true});
+  await page.route(`${API}/events`,route=>route.continue({headers:{...route.request().headers(),'CF-Connecting-IP':crypto.randomUUID()}}));
+  await page.goto('./');
+  await button('Start an event').click();
+  await page.getByRole('radio',{name:/Christmas Adventure/}).locator('..').click();
+  await expect(page.getByText('38 activity ideas')).toBeVisible();
+  await expect(page.getByText(pack.leaderNote!)).toBeVisible();
+  await button('Next').click();
+  await button('Next').click();
+  await expect(page.getByRole('switch',{name:'Send photos as we go'})).not.toBeChecked();
+  const response = page.waitForResponse(r=>r.url()===`${API}/events`&&r.request().method()==='POST');
+  await button('Create event & show QR').click();
+  const event=await (await response).json();
+  created.push(event);
+  await button('Close QR code').click();
+  const team = await browser.newPage({ viewport:{width:360,height:720} });
+  try {
+    await team.goto(`${baseURL}#event=${event.access.eventId}&join=${event.snapshot.joinToken}`);
+    await team.getByRole('radio').first().locator('..').click();
+    await submitJoin(team).click();
+    const click = (name:string|RegExp) => team.getByRole('button',{name,exact:typeof name==='string'}).click();
+    await click('Choose activities');
+    await expect(team.getByText(/Path [A-F]/)).toHaveCount(0);
+    await click(/Spread Christmas cheer/);
+    await click(/Joy to the ward/);
+    await expect(team.locator('input[type=file]')).toHaveCount(0);
+    await click('We did it');
+    await click('More ideas in this category');
+    await click(/Carol remix/);
+    await click('We did it');
+    await expect.poll(async()=>(await state(page,event)).teams[0]?.progress?.completedChallengeIds.length).toBe(2);
+    expect((await state(page,event)).teams[0].pathId).toBeUndefined();
+    await page.reload();
+    const close = button('Close QR code');
+    await page.getByRole('heading',{name:'Team progress'}).waitFor();
+    if (await close.isVisible()) await close.click();
+    await expect(page.getByRole('progressbar',{name:/1 of 5 categories completed/})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Joy to the ward'})).toBeVisible();
+    await expect(page.getByText('Ask about this moment')).toBeVisible();
+    await button('Show category grid').click();
+    await expect(page.getByRole('columnheader',{name:'Spread Christmas cheer'})).toBeVisible();
+    await noOverflow(page);
+    for (const [i,group] of pack.categories.slice(1).entries()) {
+      await click('Choose another category');
+      await click(new RegExp(group.title));
+      await click(new RegExp(group.challenges[0].title));
+      await click('We did it');
+      if (i===3) await click('Share a memory');
+    }
+    await expect(team.getByRole('heading',{name:'Our memories'})).toBeVisible();
+    await expect.poll(async()=>(await state(page,event)).teams[0].progress.completedChallengeIds.length).toBe(6);
+    await page.reload();
+    await expect(page.getByText('All categories done')).toBeVisible();
+    await page.screenshot({path:info.outputPath('choice-leader.png'),fullPage:true});
+  } finally { await team.close(); }
 });

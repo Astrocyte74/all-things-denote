@@ -243,14 +243,14 @@ export function TeamView({ access, snapshot, refresh, onPlay }: TeamViewProps) {
           <div className="flex min-w-0 items-center gap-2">
             <span className="text-sm font-bold text-ink/70">Sending as</span>
             <span className="truncate font-display text-xl">{team?.name ?? 'Your team'}</span>
-            <PathPill pathId={team?.pathId ?? pack.paths[0].id} />
+            {pack.playMode !== 'choice' && <PathPill pathId={team?.pathId ?? pack.paths[0].id} />}
           </div>
           <span className="ml-auto text-sm font-extrabold text-ink/70">{uploadedCount} sent</span>
         </div>
       </div>
 
       <section className="sticker-card mb-5 flex flex-col gap-3 bg-go/10 p-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Your event hunt">
-        <div><h2 className="font-display text-2xl">Your hunt is ready</h2><p className="mt-1 text-sm font-semibold text-ink/75">{pack.title} · {team?.name} · Path {team?.pathId ?? pack.paths[0].id}. Everything is set. Manage photo sharing below, or send selected photos yourself.</p></div>
+        <div><h2 className="font-display text-2xl">Your hunt is ready</h2><p className="mt-1 text-sm font-semibold text-ink/75">{pack.title} · {team?.name}{pack.playMode !== 'choice' && ` · Path ${team?.pathId ?? pack.paths[0].id}`}. Everything is set. Manage photo sharing below, or send selected photos yourself.</p></div>
         <button type="button" disabled={busy} onClick={onPlay} className="btn-3d btn-go inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl px-5 font-display text-xl text-ink"><Play className="h-5 w-5" aria-hidden="true" /> Open team hunt</button>
       </section>
 

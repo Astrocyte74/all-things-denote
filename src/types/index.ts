@@ -3,6 +3,10 @@ export interface Challenge {
   number: number;
   title: string;
   photoTarget: string;
+  /** Short action shown in the idea picker. */
+  preview?: string;
+  /** Complete personal activities verbally, without a camera prompt. */
+  noPhoto?: boolean;
   /** Optional, player-only nudge shown on request before completion. */
   photoHint?: string;
   gospelConnection: string;
@@ -74,6 +78,9 @@ export interface StatChip {
  * so adding a new game = author one of these and register it in data/packs.
  */
 export interface GamePack {
+  /** In choice games, one activity per category completes the hunt. */
+  playMode?: 'choice';
+  leaderNote?: string;
   id: string;
   title: string;
   tagline: string;

@@ -169,7 +169,7 @@ test('pack registry rejects unsafe identities and routes; future counts generate
   expect(clues.filter(clue => clue.scriptureClue?.collection === 'Book of Mormon')).toHaveLength(6);
 });
 
-for (const pack of PACKS) {
+for (const pack of PACKS.filter(game => game.playMode !== 'choice')) {
   test(`${pack.title} reveals each discussion and all bonus questions`, async ({ page }) => {
     await page.goto('./');
     await play(page, pack.title);

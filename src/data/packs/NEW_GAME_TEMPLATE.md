@@ -130,6 +130,22 @@ callback to rotate the numbered groups as in the Christmas store hunt. Keep
 paths A–F for event assignment. Set `startLocation` on each path to show the
 leader where the teams start and tell each team where to go before the hunt.
 
+### Team choice variation
+
+Use `playMode: 'choice'` for a menu of activities. See
+[Christmas Adventure](christmasAdventurePack.ts). Every group must contain at
+least one activity. Supply a short `preview` for the picker, instructions in
+`photoTarget`, and a question in `gospelConnection`. Set `noPhoto: true` when
+an activity should have no camera prompt. An optional `leaderNote` appears in
+the event wizard. Use `bonuses: []` and omit `buildPaths`. Author rules for
+choosing freely and avoid instructions about picking a path.
+
+Teams choose any order. Progress counts categories with at least one completed
+activity. Extras stay available after the last category, and undo only clears a
+category when its final completed activity is removed. Save and sync activity
+IDs so the team can revisit its choices. The generated internal order supports
+existing storage, and event teams have no assigned route.
+
 ### Scripture-first variation
 
 For an object hunt, `title` and `photoTarget` are the clue. Give teams something

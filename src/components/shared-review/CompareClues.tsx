@@ -17,15 +17,17 @@ interface CompareProps {
 interface Column { key: string; team?: ReviewTeam; name: string; pathId?: string; photos: ReviewPhoto[] }
 
 /** Teams in join order; photos grouped by challengeId (never by path position). */
-function useClueData(snapshot: ReviewSnapshot, packId: string) {
+function useClueData(snapshot: ReviewSnapshot, pack: GamePack) {
   return useMemo(() => {
-    const clues = packClues(packId);
+    const choice = pack.playMode === 'choice';
+    const completed = new Set(snapshot.teams.flatMap(t => t.progress?.completedChallengeIds ?? []));
     const byClue = new Map<string, ReviewPhoto[]>();
     for (const photo of snapshot.photos) {
       const list = byClue.get(photo.challengeId) ?? [];
       list.push(photo);
       byClue.set(photo.challengeId, list);
     }
+    const clues = packClues(pack.id).filter(c => !choice || completed.has(c.challenge.id) || byClue.has(c.challenge.id));
     const teams = [...snapshot.teams].sort((a, b) => a.joinedAt - b.joinedAt);
     const columnsFor = (challengeId: string): Column[] => {
       const photos = (byClue.get(challengeId) ?? []).sort((a, b) => a.capturedAt - b.capturedAt);
@@ -35,10 +37,10 @@ function useClueData(snapshot: ReviewSnapshot, packId: string) {
       for (const photo of photos.filter(p => !known.has(p.teamId))) {
         columns.push({ key: `orphan-${photo.id}`, name: photo.teamName || 'Team', pathId: photo.pathId, photos: [photo] });
       }
-      return columns;
+      return choice ? columns.filter(c => c.photos.length || c.team?.progress?.completedChallengeIds.includes(challengeId)) : columns;
     };
     return { clues, byClue, columnsFor };
-  }, [snapshot, packId]);
+  }, [snapshot, pack]);
 }
 
 function photoFilename(clue: Clue, column: Pick<Column, 'name' | 'pathId'>, index = 0) {
@@ -46,8 +48,12 @@ function photoFilename(clue: Clue, column: Pick<Column, 'name' | 'pathId'>, inde
 }
 
 export function CompareClues({ access, snapshot, pack, onPhotoDeleted }: CompareProps) {
-  const { clues, byClue, columnsFor } = useClueData(snapshot, pack.id);
-  const [index, setIndex] = useState(0);
+  const choice = pack.playMode === 'choice';
+  const { clues, byClue, columnsFor } = useClueData(snapshot, pack);
+  // Keep the current story in place when a different team adds an earlier activity.
+  const [selected, setSelected] = useState<string>();
+  const index = Math.max(0, clues.findIndex(c => c.challenge.id === selected));
+  const setIndex = (i: number) => setSelected(clues[i]?.challenge.id);
   const [showPrompt, setShowPrompt] = useState(false);
   const [presenting, setPresenting] = useState(false);
   const [viewer, setViewer] = useState<{ photoId: string } | null>(null);
@@ -65,9 +71,12 @@ export function CompareClues({ access, snapshot, pack, onPhotoDeleted }: Compare
     strip.scrollTo({ left: strip.scrollLeft + offset + (chip.offsetWidth - strip.clientWidth) / 2, behavior: 'smooth' });
   }, [index]);
 
-  const go = (delta: number) => { setIndex(i => Math.max(0, Math.min(clues.length - 1, i + delta))); setShowPrompt(false); };
+  const go = (delta: number) => { setIndex(Math.max(0, Math.min(clues.length - 1, index + delta))); setShowPrompt(false); };
 
-  if (!clue) return null;
+  if (!clue) return choice ? <section className="flat-card p-4">
+    <h2 id="sr-compare" tabIndex={-1} className="font-display text-3xl">Team stories</h2>
+    <p className="mt-2 font-semibold">Activities appear here as teams finish them, with or without photos.</p>
+  </section> : null;
   const theme = getCategoryTheme(clue.category.id);
 
   const openViewer = (photoId: string) => setViewer({ photoId });
@@ -75,7 +84,7 @@ export function CompareClues({ access, snapshot, pack, onPhotoDeleted }: Compare
   return (
     <section aria-labelledby="sr-compare" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <h2 id="sr-compare" tabIndex={-1} className="scroll-mt-4 font-display text-3xl">Compare by clue</h2>
+        <h2 id="sr-compare" tabIndex={-1} className="scroll-mt-4 font-display text-3xl">{choice ? 'Team stories' : 'Compare by clue'}</h2>
         <button type="button" onClick={() => setPresenting(true)} className="btn-3d btn-white inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-extrabold text-ink">
           <Maximize2 className="h-4 w-4" strokeWidth={3} aria-hidden="true" /> Present
         </button>
@@ -98,7 +107,7 @@ export function CompareClues({ access, snapshot, pack, onPhotoDeleted }: Compare
               className={`relative flex h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-xl border-2 border-ink px-2 font-display text-lg ${active ? 'shadow-[3px_3px_0_0_#2E2459] -translate-y-0.5' : 'opacity-85'}`}
               style={{ backgroundColor: active ? color : '#FFFDF7', color: active ? readableTextOn(color) : '#2E2459' }}
             >
-              {item.challenge.number}
+              {choice ? item.challenge.title : item.challenge.number}
               {count > 0 && (
                 <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-ink bg-go px-1 font-body text-[10px] font-black text-ink">{count}</span>
               )}
@@ -107,7 +116,7 @@ export function CompareClues({ access, snapshot, pack, onPhotoDeleted }: Compare
         })}
       </div>
 
-      <ClueHeader clue={clue} total={clues.length} showPrompt={showPrompt} onTogglePrompt={() => setShowPrompt(v => !v)} accent={theme.main} soft={theme.soft} />
+      <ClueHeader choice={choice} clue={clue} total={clues.length} showPrompt={showPrompt} onTogglePrompt={() => setShowPrompt(v => !v)} accent={theme.main} soft={theme.soft} />
 
       {/* Team grid */}
       {columns.length === 0 ? (
@@ -126,7 +135,7 @@ export function CompareClues({ access, snapshot, pack, onPhotoDeleted }: Compare
               {column.photos.length === 0 ? (
                 <div className="m-2 flex min-h-24 flex-1 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-ink/30 text-center text-ink/55">
                   <ImageOff className="h-8 w-8" strokeWidth={2} aria-hidden="true" />
-                  <p className="mt-2 text-sm font-extrabold">No photo yet</p>
+                  <p className="mt-2 text-sm font-extrabold">{choice ? 'Ask about this moment' : 'No photo yet'}</p>
                 </div>
               ) : (
                 <div className={`grid gap-2 p-2 sm:p-3 ${column.photos.length > 1 ? 'sm:grid-cols-2' : ''}`}>
@@ -145,14 +154,14 @@ export function CompareClues({ access, snapshot, pack, onPhotoDeleted }: Compare
         <button type="button" onClick={() => go(-1)} disabled={index === 0} className="btn-3d btn-white inline-flex min-h-12 items-center gap-1 rounded-2xl px-4 font-extrabold text-ink">
           <ChevronLeft className="h-5 w-5" strokeWidth={3} aria-hidden="true" /> Previous
         </button>
-        <span className="text-sm font-extrabold text-ink/70">{clue.challenge.number} / {clues.length}</span>
+        <span className="text-sm font-extrabold text-ink/70">{index + 1} / {clues.length}</span>
         <button type="button" onClick={() => go(1)} disabled={index === clues.length - 1} className="btn-3d btn-go inline-flex min-h-12 items-center gap-1 rounded-2xl px-4 font-display text-lg tracking-wide text-ink">
-          Next clue <ChevronRight className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+          {choice ? 'Next' : 'Next clue'} <ChevronRight className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
         </button>
       </nav>
 
       {presenting && (
-        <Presentation
+        <Presentation choice={choice}
           access={access}
           clue={clue}
           columns={columns}
@@ -181,7 +190,7 @@ export function CompareClues({ access, snapshot, pack, onPhotoDeleted }: Compare
   );
 }
 
-function ClueHeader({ clue, total, showPrompt, onTogglePrompt, accent, soft, dark }: { clue: Clue; total: number; showPrompt: boolean; onTogglePrompt: () => void; accent: string; soft: string; dark?: boolean }) {
+function ClueHeader({ choice, clue, total, showPrompt, onTogglePrompt, accent, soft, dark }: { choice: boolean; clue: Clue; total: number; showPrompt: boolean; onTogglePrompt: () => void; accent: string; soft: string; dark?: boolean }) {
   const { challenge } = clue;
   const passage = challenge.scriptureClue;
   const scripture = passage?.reference ?? challenge.scripture;
@@ -194,10 +203,10 @@ function ClueHeader({ clue, total, showPrompt, onTogglePrompt, accent, soft, dar
           style={{ backgroundColor: accent, color: readableTextOn(accent) }}
           aria-hidden="true"
         >
-          {challenge.number}
+          {choice ? clue.category.icon : challenge.number}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-ink/65">Clue {challenge.number} of {total} · {clue.category.title}</p>
+          <p className="text-xs font-extrabold uppercase tracking-wider text-ink/65">{!choice && `Clue ${challenge.number} of ${total} · `}{clue.category.title}</p>
           <h3 className="font-display text-2xl leading-tight text-ink sm:text-3xl">{challenge.title}</h3>
           {showRef && <p className="mt-0.5 font-extrabold text-ink/75">{scripture}</p>}
         </div>
@@ -207,7 +216,7 @@ function ClueHeader({ clue, total, showPrompt, onTogglePrompt, accent, soft, dar
           “{passage.excerpt}” <span className="not-italic text-ink/65">— {passage.reference}</span>
         </blockquote>
       )}
-      {challenge.photoTarget && <p className="mt-3 text-sm font-semibold text-ink/75"><span className="font-extrabold">Teams looked for:</span> {challenge.photoTarget}</p>}
+      {challenge.photoTarget && <p className="mt-3 text-sm font-semibold text-ink/75">{!choice && <span className="font-extrabold">Teams looked for:</span>} {challenge.photoTarget}</p>}
       <div className="mt-3">
         <button type="button" onClick={onTogglePrompt} aria-expanded={showPrompt} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-ink bg-cream px-3 text-sm font-extrabold text-ink">
           {showPrompt ? <EyeOff className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" /> : <Eye className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />}
@@ -251,8 +260,8 @@ function PhotoTile({ access, photo, label, onOpen, dark }: { access: EventAccess
 
 // ── Presentation: the whole clue on a dark stage, for a laptop or TV ─────────
 
-function Presentation({ access, clue, columns, position, total, onPrev, onNext, onOpen, onClose }: {
-  access: EventAccess; clue: Clue; columns: Column[]; position: number; total: number;
+function Presentation({ choice, access, clue, columns, position, total, onPrev, onNext, onOpen, onClose }: {
+  choice: boolean; access: EventAccess; clue: Clue; columns: Column[]; position: number; total: number;
   onPrev: () => void; onNext: () => void; onOpen: (photoId: string) => void; onClose: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -284,10 +293,10 @@ function Presentation({ access, clue, columns, position, total, onPrev, onNext, 
     <div role="dialog" aria-modal="true" aria-label={`Presenting clue ${clue.challenge.number}`} className="sr-stage fixed inset-0 z-[62] flex flex-col text-cream">
       <div className="safe-top flex flex-shrink-0 items-start gap-3 px-3 pt-3 sm:px-6 sm:pt-5">
         <span className="flex h-12 w-12 flex-shrink-0 -rotate-3 items-center justify-center rounded-2xl border-2 border-cream font-display text-2xl" style={{ backgroundColor: theme.main, color: readableTextOn(theme.main) }}>
-          {clue.challenge.number}
+          {choice ? clue.category.icon : clue.challenge.number}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-cream/60">Clue {clue.challenge.number} of {total}</p>
+          <p className="text-xs font-extrabold uppercase tracking-wider text-cream/60">{choice ? clue.category.title : `Clue ${clue.challenge.number} of ${total}`}</p>
           <h2 className="font-display text-2xl leading-tight sm:text-4xl">{clue.challenge.title}</h2>
           {clue.challenge.scriptureClue?.excerpt && <p className="mt-1 line-clamp-2 text-sm font-semibold italic text-cream/80 sm:text-base">“{clue.challenge.scriptureClue.excerpt}”</p>}
         </div>
@@ -298,7 +307,7 @@ function Presentation({ access, clue, columns, position, total, onPrev, onNext, 
 
       <div className="min-h-0 flex-1 px-3 py-3 sm:px-6">
         {count === 0 ? (
-          <div className="flex h-full items-center justify-center text-center font-display text-2xl text-cream/70">No photos for this clue yet</div>
+          <div className="flex h-full items-center justify-center text-center font-display text-2xl text-cream/70">{choice ? clue.challenge.photoTarget : 'No photos for this clue yet'}</div>
         ) : (
           <ul className="sr-present-grid grid h-full gap-3 sm:gap-4" style={{ ['--cols' as string]: cols, ['--cols-sm' as string]: Math.min(cols, 2) }}>
             {withPhotos.map(column => (
@@ -325,14 +334,14 @@ function Presentation({ access, clue, columns, position, total, onPrev, onNext, 
           {showPrompt ? (
             <p className="max-w-3xl text-sm font-bold leading-snug text-cream sm:text-lg">{clue.challenge.gospelConnection}</p>
           ) : missing.length > 0 && (
-            <p className="truncate text-xs font-bold text-cream/55">Still to share: {missing.map(c => c.name).join(', ')}</p>
+            <p className="truncate text-xs font-bold text-cream/55">{choice ? 'Ask for a story from ' : 'Still to share: '}{missing.map(c => c.name).join(', ')}</p>
           )}
           <button type="button" onClick={() => setShowPrompt(v => !v)} aria-expanded={showPrompt} className="min-h-10 rounded-full px-3 text-sm font-extrabold text-cream/80 underline-offset-4 hover:text-cream hover:underline">
             {showPrompt ? 'Hide question' : 'Discussion question'}
           </button>
         </div>
         <button type="button" onClick={() => { onNext(); setShowPrompt(false); }} disabled={position === total - 1} className="sr-stage-btn sr-stage-btn--go inline-flex" aria-label="Next clue">
-          <span className="hidden sm:inline">Next clue</span><ChevronRight className="h-6 w-6" strokeWidth={3} aria-hidden="true" />
+          <span className="hidden sm:inline">{choice ? 'Next' : 'Next clue'}</span><ChevronRight className="h-6 w-6" strokeWidth={3} aria-hidden="true" />
         </button>
       </div>
     </div>

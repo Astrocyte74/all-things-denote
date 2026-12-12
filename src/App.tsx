@@ -4,6 +4,8 @@ import { X } from 'lucide-react';
 import { Header } from '@/sections/Header';
 import { PathSelection } from '@/sections/PathSelection';
 import { Rules } from '@/sections/Rules';
+import { ChoiceHunt } from '@/sections/ChoiceHunt';
+import { huntGoals, reachedGoals } from '@/lib/huntGoals';
 import { Categories } from '@/sections/Categories';
 import { BonusSection } from '@/sections/BonusSection';
 import { Footer } from '@/sections/Footer';
@@ -85,6 +87,7 @@ function App() {
   }, []);
 
   const pack = getPackById(activePackId);
+  const choice = pack.playMode === 'choice';
 
   const activeEvent = eventHunt?.event.packId === pack.id ? eventHunt : null;
   const huntId = activeEvent ? eventHuntId(activeEvent.event.id, activeEvent.team.id) : undefined;
@@ -117,14 +120,14 @@ function App() {
   const [focusedHunt, setFocusedHunt] = useState(true);
   const canResume = Boolean(selectedPath && startedByPack[pack.id]);
   const summaries: Record<string, GameSummary> = Object.fromEntries(PACKS.map(game => {
-    const ids = game.categories.flatMap(category => category.challenges.map(challenge => challenge.id));
+    const goals = huntGoals(game);
     let completed = 0;
     try {
       const saved = JSON.parse(readHuntValue(`completedChallenges:${game.id}`) ?? '[]');
-      if (Array.isArray(saved)) completed = ids.filter(id => saved.includes(id)).length;
+      if (Array.isArray(saved)) completed = reachedGoals(goals, saved).size;
     } catch { /* An unavailable save starts with no completed challenges. */ }
     const pathId = game.paths.find(path => path.id === pathByPack[game.id])?.id;
-    return [game.id, { completed, total: ids.length, started: Boolean(pathId && (startedByPack[game.id] || completed)), pathId, teamName: cleanTeamName(teamNameByPack[game.id]), hasSavedData: Boolean(pathId || teamNameByPack[game.id] || completed || photoCountsByPack[game.id]) }];
+    return [game.id, { completed, total: goals.length, started: Boolean(pathId && (startedByPack[game.id] || completed)), pathId, teamName: cleanTeamName(teamNameByPack[game.id]), hasSavedData: Boolean(pathId || teamNameByPack[game.id] || completed || photoCountsByPack[game.id]) }];
   }));
 
   const setSelectedPathId = (pathId: string) => {
@@ -267,7 +270,7 @@ function App() {
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {Object.entries(savedEventHunts).map(([id, saved]) => <li key={id} className="sticker-card bg-cream p-4">
               <p className="font-display text-xl">{saved.event.title}</p>
-              <p className="text-sm font-semibold">{getPackById(saved.event.packId).title} · {saved.team.name} · Path {saved.pathId}</p>
+              <p className="text-sm font-semibold">{getPackById(saved.event.packId).title} · {saved.team.name}{getPackById(saved.event.packId).playMode !== 'choice' && ` · Path ${saved.pathId}`}</p>
               <p className="mt-1 text-sm text-ink/70">Saved here for offline play, even after the cloud event ends.</p>
               <button className="btn-3d btn-white mt-3 min-h-11 rounded-2xl px-4 font-extrabold" onClick={() => { setEventHunt(saved); setActivePackId(saved.event.packId); setBonusUnlocked(false); setGalleryOpen(false); setProgress({completed:0,total:0}); setAppState(startedByPack[id] ? 'hunt' : 'rules'); }}>Continue {saved.team.name}</button>
             </li>)}
@@ -294,7 +297,7 @@ function App() {
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="min-w-0 break-words">
               <p className="text-sm font-bold text-ink/70">{activeEvent.event.title}</p>
-              <h1 className="font-display text-2xl leading-tight">{teamName} · <span className="whitespace-nowrap">Path {selectedPathId}</span></h1>
+              <h1 className="font-display text-2xl leading-tight">{teamName}{!choice && <span className="whitespace-nowrap"> · Path {selectedPathId}</span>}</h1>
             </div>
             <button onClick={returnToEvent} className="min-h-11 shrink-0 text-sm font-bold underline">Back to event</button>
           </div>
@@ -304,14 +307,19 @@ function App() {
 
       {appState === 'rules' && (
         <div ref={rulesRef}>
-          <Rules hunt={activeEvent} startLocation={selectedPath?.startLocation} isVisible={true} collapsed={false} onChangePath={activeEvent ? undefined : handleChangePath} currentPathId={selectedPathId || 'A'} onBack={activeEvent ? undefined : handleBackToPathSelection} onStart={handleStartHunt} rules={pack.rules} />
+          <Rules choice={choice} hunt={activeEvent} startLocation={selectedPath?.startLocation} isVisible={true} collapsed={false} onChangePath={activeEvent || choice ? undefined : handleChangePath} currentPathId={selectedPathId || 'A'} onBack={activeEvent ? undefined : handleBackToPathSelection} onStart={handleStartHunt} rules={pack.rules} />
         </div>
       )}
 
       {/* Hunt */}
       {appState === 'hunt' && selectedPath && (
         <>
-          <Categories
+          {choice ? <ChoiceHunt
+            key={huntId ?? pack.id} pack={pack} huntId={huntId} teamName={teamName}
+            eventHunt={activeEvent} onEvent={returnToEvent} onHome={handleBackToLanding}
+            onEditTeam={handleChangePath} onCompletedChange={handleCompletedChange}
+            onReset={target => { setResetReturnFocus(target); setResetTarget(pack.id); }}
+          /> : <Categories
             key={huntId ?? pack.id}
             teamName={teamName}
             onReset={target => { setResetReturnFocus(target); setResetTarget(pack.id); }}
@@ -333,12 +341,12 @@ function App() {
             packId={pack.id}
             huntId={huntId}
             categories={pack.categories}
-          />
-          {!focusedHunt && <>
+          />}
+          {!choice && !focusedHunt && <>
           <BonusSection isVisible={true} isUnlocked={bonusUnlocked} total={progress.total} bonusItems={pack.bonusItems} />
           <Footer pack={pack} />
           {/* Collapsed rules at bottom during hunt */}
-          <Rules hunt={activeEvent} isVisible={false} collapsed={true} onChangePath={activeEvent ? undefined : handleChangePath} currentPathId={selectedPathId || 'A'} onBack={activeEvent ? undefined : handleBackToPathSelection} rules={pack.rules} />
+          <Rules hunt={activeEvent} isVisible={false} collapsed={true} onChangePath={activeEvent || choice ? undefined : handleChangePath} currentPathId={selectedPathId || 'A'} onBack={activeEvent ? undefined : handleBackToPathSelection} rules={pack.rules} />
 
           </>}
 
@@ -349,7 +357,7 @@ function App() {
                 <button
                   onClick={() => setPathSelectionOpen(false)}
                   className="btn-3d btn-white absolute right-4 top-4 z-50 rounded-full p-2 text-ink md:right-8 md:top-6"
-                  aria-label="Close path selection"
+                  aria-label={choice ? 'Close team settings' : 'Close path selection'}
                 >
                   <X className="h-5 w-5" strokeWidth={3} />
                 </button>

@@ -194,7 +194,7 @@ export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh,
           )}
           <div className="grid grid-cols-2 divide-x-2 divide-ink/10 border-t-2 border-ink/10 bg-go-soft lg:hidden">
             <button type="button" onClick={() => jumpTo('sr-progress')} className="min-h-12 px-3 font-extrabold text-ink">Team progress ↓</button>
-            <button type="button" onClick={() => jumpTo('sr-compare')} className="min-h-12 px-3 font-extrabold text-ink">Compare photos ↓</button>
+            <button type="button" onClick={() => jumpTo('sr-compare')} className="min-h-12 px-3 font-extrabold text-ink">{pack.playMode === 'choice' ? 'Team stories ↓' : 'Compare photos ↓'}</button>
           </div>
         </div>
         {refreshError && <Notice tone="offline">{refreshError}</Notice>}

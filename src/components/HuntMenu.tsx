@@ -10,6 +10,7 @@ import { PhotoAutoSendContent } from './shared-review/PhotoAutoSendControl';
 interface HuntMenuProps {
   triggerRef: RefObject<HTMLButtonElement | null>;
   photoCount: number;
+  choice?: boolean;
   finished?: boolean;
   onGallery: () => void;
   onChecklist?: () => void;
@@ -32,7 +33,7 @@ function EventHuntMenu(props: HuntMenuProps & { hunt: EventHunt }) {
   return <HuntMenuContents {...props} photoSharing={photoSharing} />;
 }
 
-function HuntMenuContents({ finished, triggerRef, photoCount, onGallery, onChecklist, eventHunt, onEvent, onEditTeam, onStartOver, onHome, photoSharing }: HuntMenuProps & { photoSharing?: PhotoAutoSendState }) {
+function HuntMenuContents({ choice, finished, triggerRef, photoCount, onGallery, onChecklist, eventHunt, onEvent, onEditTeam, onStartOver, onHome, photoSharing }: HuntMenuProps & { photoSharing?: PhotoAutoSendState }) {
   const sharingStatus = photoSharing ? photoSharingStatus(photoSharing) : null;
   const needsAttention = sharingStatus?.tone === 'error';
   const attentionId = useId();
@@ -71,7 +72,7 @@ function HuntMenuContents({ finished, triggerRef, photoCount, onGallery, onCheck
               <ArrowLeft className="h-4 w-4" /> Back to hunt menu
             </DropdownMenu.Item>
             <DropdownMenu.Separator className="my-1 border-t border-ink/15" />
-            {onEditTeam && <DropdownMenu.Item onSelect={() => { openingTool.current = true; onEditTeam(); }} className={item}><PencilLine className="h-4 w-4" /> Edit team & path</DropdownMenu.Item>}
+            {onEditTeam && <DropdownMenu.Item onSelect={() => { openingTool.current = true; onEditTeam(); }} className={item}><PencilLine className="h-4 w-4" /> {choice ? 'Edit team' : 'Edit team & path'}</DropdownMenu.Item>}
             <DropdownMenu.Item aria-label="Start over" onSelect={() => { openingTool.current = true; onStartOver(); }} className={item}><RotateCcw className="h-4 w-4" /><span>Start over<span className="block text-xs font-semibold text-ink/60">Choose what to reset first</span></span></DropdownMenu.Item>
             <DropdownMenu.Item aria-label="Back to home" onSelect={() => setLeaving(true)} className={item}><Home className="h-4 w-4" /><span>Back to home<span className="block text-xs font-semibold text-ink/60">Leave the hunt; keep your progress</span></span></DropdownMenu.Item>
           </> : <>

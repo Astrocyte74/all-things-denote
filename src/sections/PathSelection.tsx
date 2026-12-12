@@ -31,7 +31,8 @@ const pathMeta: Record<string, { color: string; soft: string }> = {
 };
 
 export function PathSelection({ onPathSelected, onBack, initialPathId, pack, teamName, onTeamNameChange }: PathSelectionProps) {
-  const [selectedPath, setSelectedPath] = useState<string | null>(initialPathId ?? null);
+  const choice = pack.playMode === 'choice';
+  const [selectedPath, setSelectedPath] = useState<string | null>(choice ? pack.paths[0].id : initialPathId ?? null);
   const [team, setTeam] = useState(teamName ?? '');
   const { paths, categories } = pack;
   const ideas = teamNameIdeas(pack);
@@ -66,12 +67,13 @@ export function PathSelection({ onPathSelected, onBack, initialPathId, pack, tea
           </button>
         )}
         <div className="mb-8 text-center">
-          <p className="animate-rise-in mx-auto mb-3 inline-block rounded-full border-2 border-ink bg-cream px-3 py-1 text-sm font-bold text-ink">
+          {onBack && <p className="animate-rise-in mx-auto mb-3 inline-block rounded-full border-2 border-ink bg-cream px-3 py-1 text-sm font-bold text-ink">
             Step 1 of 2
-          </p>
+          </p>}
           <h2 className="animate-rise-in font-display text-4xl text-ink md:text-5xl" style={{ animationDelay: '0.08s' }}>
-            Pick your path
+            {choice ? 'Your team' : 'Pick your path'}
           </h2>
+          {choice ? <p className="mx-auto mt-3 max-w-md font-semibold">Choose your activities together in any order.</p> : <>
           <p className="animate-rise-in mx-auto mt-3 max-w-xl font-semibold text-ink/75" style={{ animationDelay: '0.16s' }}>
             Every team does the same {colorByNumber.length} challenges in a different order, so you spread out
             and explore together. Each team should pick a different path.
@@ -79,6 +81,7 @@ export function PathSelection({ onPathSelected, onBack, initialPathId, pack, tea
           <p className="animate-rise-in mx-auto mt-2 max-w-xl text-sm font-semibold text-ink/70" style={{ animationDelay: '0.2s' }}>
             Each dot is a clue. Matching colors show which clues go together.
           </p>
+          </>}
         </div>
 
         {onTeamNameChange && (
@@ -140,7 +143,7 @@ export function PathSelection({ onPathSelected, onBack, initialPathId, pack, tea
               </button>
             </div>
             <p id={`${teamFieldId}-help`} className="mt-2 flex justify-between gap-3 text-sm font-semibold leading-snug text-ink/70">
-              <span>New photos show your team name and path. Earlier photos keep their labels.</span>
+              <span>New photos show your team name{!choice && ' and path'}. Earlier photos keep their labels.</span>
               {team.length >= TEAM_NAME_MAX - 10 && (
                 <span className="flex-shrink-0 tabular-nums" aria-live="polite">{team.length}/{TEAM_NAME_MAX}</span>
               )}
@@ -148,7 +151,7 @@ export function PathSelection({ onPathSelected, onBack, initialPathId, pack, tea
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {!choice && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {paths.map((path, index) => {
             const meta = pathMeta[path.id];
             const isSelected = selectedPath === path.id;
@@ -202,7 +205,7 @@ export function PathSelection({ onPathSelected, onBack, initialPathId, pack, tea
               </button>
             );
           })}
-        </div>
+        </div>}
       </div>
 
       {/* Sticky confirm bar */}
@@ -213,7 +216,7 @@ export function PathSelection({ onPathSelected, onBack, initialPathId, pack, tea
             disabled={!selectedPath}
             className="btn-3d btn-go w-full rounded-full px-8 py-4 font-display text-xl tracking-wide text-ink"
           >
-            {selectedPath ? `Let's go on Path ${selectedPath}!` : 'Pick a path to continue'}
+            {choice ? (onBack ? 'How to play' : 'Save team') : selectedPath ? `Let's go on Path ${selectedPath}!` : 'Pick a path to continue'}
           </button>
         </div>
       </div>

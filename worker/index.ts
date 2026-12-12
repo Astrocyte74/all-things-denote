@@ -198,6 +198,7 @@ async function joinEvent(request: Request, env: Env, auth: Auth) {
     if (auth.event.closed) throw new HttpError(409, 'Uploads are closed for this event. Ask your leader to reopen them.', 'UPLOADS_CLOSED');
     const settings = eventNaming(auth.event);
     const requestedName = text(input.name, 40);
+    const choice = getPackById(auth.event.pack_id).playMode === 'choice';
     const pathId = path(input.pathId); // Older app versions can still supply a valid path.
     if (input.nameSource !== undefined && input.nameSource !== 'suggested' && input.nameSource !== 'custom' && input.nameSource !== 'random') throw new HttpError(400, 'Choose how to name your team.');
     for (let attempt = 0; attempt < 8 && !team; attempt++) {
@@ -229,13 +230,13 @@ async function joinEvent(request: Request, env: Env, auth: Auth) {
       // choose the same least-used path. A unique index reserves the name too.
       await env.DB.prepare(`WITH routes(path) AS (VALUES ('A'), ('B'), ('C'), ('D'), ('E'), ('F'))
         INSERT INTO teams(id, event_id, token_hash, name, name_key, path_id, joined_at)
-        SELECT ?, ?, ?, ?, ?, COALESCE(?, (
+        SELECT ?, ?, ?, ?, ?, CASE WHEN ? THEN NULL ELSE COALESCE(?, (
           SELECT routes.path FROM routes
           ORDER BY (SELECT COUNT(*) FROM teams WHERE event_id = ? AND path_id = routes.path), routes.path LIMIT 1
-        )), ?
+        )) END, ?
         WHERE EXISTS (SELECT 1 FROM events WHERE id = ? AND deleted = 0 AND closed = 0 AND expires_at > ? AND settings_revision = ?)
         AND (SELECT COUNT(*) FROM teams WHERE event_id = ?) < ? ON CONFLICT DO NOTHING`)
-        .bind(crypto.randomUUID(), auth.event.id, digest, name, teamNameKey(name), pathId, auth.event.id, Date.now(), auth.event.id, Date.now(), auth.event.settings_revision, auth.event.id, MAX_TEAMS).run();
+        .bind(crypto.randomUUID(), auth.event.id, digest, name, teamNameKey(name), choice ? 1 : 0, pathId, auth.event.id, Date.now(), auth.event.id, Date.now(), auth.event.settings_revision, auth.event.id, MAX_TEAMS).run();
       team = await env.DB.prepare('SELECT * FROM teams WHERE event_id = ? AND token_hash = ?').bind(auth.event.id, digest).first<TeamRow>();
       if (!team && source !== 'random') throw new HttpError(409, 'That name was taken, or the event is now closed or full. Refresh and try another name.');
     }

@@ -28,7 +28,7 @@ async function capture(page: Page, color: string, name: string) {
   await expect(page.getByRole('button',{name:'Take photo for this clue',exact:true})).toBeEnabled();
   await openHuntMenu(page);await expect(page.getByRole('menuitem',{name:'Photo gallery',exact:true})).toContainText('1');await page.keyboard.press('Escape');
 }
-async function makeLeader(browser: Browser, baseURL: string, title: string, gameName = /Christmas/) {
+async function makeLeader(browser: Browser, baseURL: string, title: string, gameName = /Christmas story/) {
   const context = await browser.newContext({ baseURL, viewport:{width:1280,height:900}, isMobile:false, hasTouch:false, deviceScaleFactor:1 });
   const page = await context.newPage();
   // Each fixture represents a separate creator. The API suite exercises the per-IP limit.

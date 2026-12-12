@@ -48,7 +48,7 @@ test('default policy and curated names are returned without exposing joined team
 
 test('each game supplies its own choices, random assignments and backup names', async () => {
   for (const [id, first] of Object.entries({
-    'scavenger':'Cart Crew', 'creation':'Trail Blazers', 'christmas':'Star Chasers',
+    'scavenger':'Cart Crew', 'creation':'Trail Blazers', 'christmas':'Star Chasers', 'christmas-adventure':'Star Chasers',
     'scripture-detectives':'Verse Trackers', 'scripture-freeze-frames':'Scene Stealers',
   })) {
     const event = await create(settings({allowCustom:false}), id);

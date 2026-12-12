@@ -185,7 +185,7 @@ export function PhotoAutoSendContent({ compact, hunt, onOpenEvent, dialogState, 
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <Dialog.Title className="font-display text-2xl">Photo sharing</Dialog.Title>
-            <Dialog.Description className="break-words text-sm font-semibold text-ink/70">{hunt.team.name} · Path {hunt.pathId}</Dialog.Description>
+            <Dialog.Description className="break-words text-sm font-semibold text-ink/70">{hunt.team.name}{hunt.team.pathId && ` · Path ${hunt.pathId}`}</Dialog.Description>
           </div>
           <Dialog.Close aria-label="Close photo sharing" className="btn-3d btn-white flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full"><X className="h-5 w-5" /></Dialog.Close>
         </div>

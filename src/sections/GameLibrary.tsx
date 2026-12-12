@@ -225,6 +225,7 @@ function capitalize(text: string) {
 }
 
 function GameCard({ pack, index, summary, onSelect, onResume, onReset }: GameCardProps) {
+  const choice = pack.playMode === 'choice';
   const challengeCount = countChallenges(pack);
   const total = summary?.total || challengeCount;
   const done = Math.min(summary?.completed ?? 0, total);
@@ -233,7 +234,7 @@ function GameCard({ pack, index, summary, onSelect, onResume, onReset }: GameCar
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
   const location = capitalize(pack.locationLabel ?? pack.setting);
   const teamName = summary?.teamName?.trim() || null;
-  const pathLabel = summary?.pathId ? `Path ${summary.pathId}` : null;
+  const pathLabel = !choice && summary?.pathId ? `Path ${summary.pathId}` : null;
   const canReset = started || Boolean(summary?.hasSavedData);
   // Saved data without progress (e.g. photos only): show who/where, no bar.
   const showSavedLine = !started && (canReset || teamName);
@@ -294,9 +295,10 @@ function GameCard({ pack, index, summary, onSelect, onResume, onReset }: GameCar
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold text-ink/65" aria-label="Game details">
           <li className="flex items-center gap-1.5">
             <Camera className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-            {challengeCount} {challengeCount === 1 ? 'challenge' : 'challenges'}
+            {challengeCount} {choice ? 'ideas' : challengeCount === 1 ? 'challenge' : 'challenges'}
           </li>
-          {pack.paths.length > 1 && (
+          {choice && <li>Pick one per category</li>}
+          {!choice && pack.paths.length > 1 && (
             <li className="flex items-center gap-1.5">
               <Route className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
               {pack.paths.length} team paths
@@ -307,7 +309,7 @@ function GameCard({ pack, index, summary, onSelect, onResume, onReset }: GameCar
         {started && (
           <div id={progressId}>
             <div className="mb-1 flex items-baseline justify-between gap-3 text-sm font-bold text-ink">
-              <span className="flex-shrink-0">{finished ? 'All found!' : `${done} of ${total} found`}</span>
+              <span className="flex-shrink-0">{choice ? `${done} of ${total} categories` : finished ? 'All found!' : `${done} of ${total} found`}</span>
               <TeamPath teamName={teamName} pathLabel={pathLabel} />
             </div>
             <div
@@ -340,14 +342,14 @@ function GameCard({ pack, index, summary, onSelect, onResume, onReset }: GameCar
               type="button"
               onClick={() => onResume(pack.id)}
               className={`gl-action btn-3d ${finished ? 'btn-sun' : 'btn-go'} inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-2 font-display text-lg tracking-wide text-ink`}
-              aria-label={finished ? `View ${pack.title} results` : `Continue ${pack.title}`}
+              aria-label={finished && !choice ? `View ${pack.title} results` : `Continue ${pack.title}`}
             >
-              {finished ? (
+              {finished && !choice ? (
                 <Trophy className="h-5 w-5" strokeWidth={2.75} aria-hidden="true" />
               ) : (
                 <Play className="h-5 w-5 fill-current" strokeWidth={2.5} aria-hidden="true" />
               )}
-              {finished ? 'View results' : 'Continue'}
+              {finished && !choice ? 'View results' : 'Continue'}
             </button>
           )}
 
@@ -438,6 +440,7 @@ function PackArt({ pack }: { pack: GamePack }) {
 
 /** Built-in illustrations for packs that ship without PNG art. */
 function illustrationFor(pack: GamePack): 'christmas' | 'detective' | null {
+  if (pack.playMode === 'choice') return null;
   const key = `${pack.id} ${pack.title}`.toLowerCase();
   if (/christmas|nativity|advent/.test(key)) return 'christmas';
   if (pack.id === 'scripture-detectives') return 'detective';

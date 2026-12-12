@@ -95,7 +95,7 @@ export function Header({ hunt, pack, onStart, onContinue, onBack }: HeaderProps)
           {onContinue ? 'Continue your hunt' : 'Start the hunt'}
           <ArrowRight className="h-6 w-6" strokeWidth={3} />
         </button>
-        {onContinue && <button onClick={onStart} className="mt-2 min-h-11 px-4 font-bold text-ink underline">Review path and rules</button>}
+        {onContinue && <button onClick={onStart} className="mt-2 min-h-11 px-4 font-bold text-ink underline">{pack.playMode === 'choice' ? 'Review team and rules' : 'Review path and rules'}</button>}
         <p className="mt-3 text-sm font-semibold text-ink/70">
           Free, no sign-up. Progress saves on this device.
         </p>

@@ -5,9 +5,9 @@ import { AlertTriangle, ArrowLeft, Loader2, RotateCcw, Trash2 } from 'lucide-rea
 interface StartOverDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Clear completed challenges only; keep photos, team name and path. */
+  /** Clear completed challenges only; keep photos and team name. */
   onResetProgress: () => void | Promise<void>;
-  /** Delete this game's photos, progress, team name and path. */
+  /** Delete this game's photos, progress and team name. */
   onResetAll: () => Promise<void>;
   /** The game being reset, named in the copy ("Start over Christmas?"). */
   gameTitle?: string;
@@ -130,7 +130,7 @@ function DialogBody({ gameTitle, eventTeam, busy, setBusy, onClose, onResetProgr
                 {busy === 'progress' ? 'Resetting…' : 'Reset progress'}
               </span>
               <span className="block text-sm font-bold leading-snug">
-                Clears checkmarks. Keeps your photos, team name and path.
+                Clears checkmarks. Keeps your photos and team name.
               </span>
             </span>
           </button>
@@ -149,7 +149,7 @@ function DialogBody({ gameTitle, eventTeam, busy, setBusy, onClose, onResetProgr
             <span>
               <span className="block font-display text-lg tracking-wide">Start fresh…</span>
               <span className="block text-sm font-bold leading-snug text-ink/75">
-                {eventTeam ? "Deletes this team hunt’s local photos and progress. Keeps your event, team name and path." : "Deletes this local game’s photos, progress, team name and path."}
+                {eventTeam ? "Deletes this team hunt’s local photos and progress. Keeps your event and team name." : "Deletes this local game’s photos, progress and team name."}
               </span>
             </span>
           </button>
@@ -166,7 +166,7 @@ function DialogBody({ gameTitle, eventTeam, busy, setBusy, onClose, onResetProgr
               This can&rsquo;t be undone
             </h3>
             <p className="mt-1.5 text-sm font-bold leading-snug">
-              {eventTeam ? `The local photos and progress for ${eventTeam} in this event will be deleted. Your event, team name and path stay set up.` : `The photos from this local ${game} hunt will be deleted, along with its progress, team name and path.`}
+              {eventTeam ? `The local photos and progress for ${eventTeam} in this event will be deleted. Your event and team name stay set up.` : `The photos from this local ${game} hunt will be deleted, along with its progress and team name.`}
             </p>
             {eventTeam && <p className="mt-2 text-sm font-bold leading-snug">If “Send photos as we go” is on, these photos are also removed from the event when connected. Reset progress alone keeps all photos.</p>}
             <p className="mt-2 text-sm font-bold leading-snug">

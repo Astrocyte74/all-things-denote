@@ -2,7 +2,8 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 import { AlertCircle, Camera, CheckCircle2, ChevronDown, Flag, Info, Users } from 'lucide-react';
 import type { GamePack } from '@/types';
 import type { ReviewSnapshot, ReviewTeam } from '@/lib/sharedReview';
-import { PATH_COLORS, packClues, relativeTime } from './common';
+import { huntGoals, reachedGoals } from '@/lib/huntGoals';
+import { PATH_COLORS, relativeTime } from './common';
 import { PathPill } from './ui';
 
 interface DashboardProps {
@@ -28,27 +29,28 @@ interface TeamRow {
  * finished clue may have no photo shared yet.
  */
 export function LeaderDashboard({ snapshot, pack, now }: DashboardProps) {
-  const clues = useMemo(() => packClues(pack.id), [pack.id]);
-  const total = clues.length;
+  const goals = useMemo(() => huntGoals(pack), [pack]);
+  const total = goals.length;
+  const choice = pack.playMode === 'choice';
+  const units = choice ? 'categories' : 'clues';
   const [showGrid, setShowGrid] = useState(false);
   const gridId = useId();
 
   const rows = useMemo<TeamRow[]>(() => {
-    const valid = new Set(clues.map(c => c.challenge.id));
     return [...snapshot.teams]
       .sort((a, b) => a.joinedAt - b.joinedAt)
       .map(team => {
         const sent = snapshot.photos.filter(photo => photo.teamId === team.id);
-        const done = team.progress ? new Set(team.progress.completedChallengeIds.filter(id => valid.has(id))) : null;
+        const done = team.progress ? reachedGoals(goals, team.progress.completedChallengeIds) : null;
         return {
           team,
           done,
           photos: sent.length,
-          photoClues: new Set(sent.map(photo => photo.challengeId)),
+          photoClues: reachedGoals(goals, sent.map(photo => photo.challengeId)),
           finished: Boolean(done && total > 0 && done.size >= total),
         };
       });
-  }, [snapshot.teams, snapshot.photos, clues, total]);
+  }, [snapshot.teams, snapshot.photos, goals, total]);
 
   const reporting = rows.filter(row => row.done).length;
   const finished = rows.filter(row => row.finished).length;
@@ -57,12 +59,12 @@ export function LeaderDashboard({ snapshot, pack, now }: DashboardProps) {
     <section aria-labelledby="sr-progress" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <h2 id="sr-progress" tabIndex={-1} className="scroll-mt-4 font-display text-3xl focus:outline-none">Team progress</h2>
-        <p className="text-sm font-semibold text-ink/65">{total} clues in {pack.title}</p>
+        <p className="text-sm font-semibold text-ink/65">{total} {units} in {pack.title}</p>
       </div>
 
       <dl className="grid grid-cols-3 gap-2 sm:gap-3">
         <Stat icon={<Users className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />} label={rows.length === 1 ? 'Team joined' : 'Teams joined'} value={rows.length} tint="#E0F3FF" />
-        <Stat icon={<Flag className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />} label="Finished" value={finished} tint="#E7F8D8" detail={rows.length ? `of ${rows.length}` : undefined} />
+        <Stat icon={<Flag className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />} label={choice ? 'All categories' : 'Finished'} value={finished} tint="#E7F8D8" detail={rows.length ? `of ${rows.length}` : undefined} />
         <Stat icon={<Camera className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />} label="Photos sent" value={snapshot.photos.length} tint="#FFF4D9" />
       </dl>
 
@@ -74,7 +76,7 @@ export function LeaderDashboard({ snapshot, pack, now }: DashboardProps) {
       ) : (
         <>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Teams">
-            {rows.map(row => <TeamCard key={row.team.id} row={row} total={total} now={now} />)}
+            {rows.map(row => <TeamCard units={units} key={row.team.id} row={row} total={total} now={now} />)}
           </ul>
 
           {reporting < rows.length && (
@@ -96,10 +98,10 @@ export function LeaderDashboard({ snapshot, pack, now }: DashboardProps) {
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-1 text-sm font-extrabold text-ink/80 underline underline-offset-4 hover:text-ink"
             >
               <ChevronDown className={`h-4 w-4 transition-transform ${showGrid ? 'rotate-180' : ''}`} strokeWidth={3} aria-hidden="true" />
-              {showGrid ? 'Hide clue-by-clue grid' : 'Show clue-by-clue grid'}
+              {showGrid ? 'Hide' : 'Show'} {choice ? 'category grid' : 'clue-by-clue grid'}
             </button>
             <div id={gridId} hidden={!showGrid}>
-              {showGrid && <ClueGrid rows={rows} clues={clues.map(c => c.challenge)} />}
+              {showGrid && <ClueGrid rows={rows} choice={choice} clues={goals.map((g,i) => ({ ...g, number: i + 1 }))} />}
             </div>
           </div>
         </>
@@ -129,12 +131,12 @@ function Stat({ icon, label, value, tint, detail }: { icon: ReactNode; label: st
   );
 }
 
-function TeamCard({ row, total, now }: { row: TeamRow; total: number; now: number }) {
+function TeamCard({ row, total, now, units }: { units: string; row: TeamRow; total: number; now: number }) {
   const { team, done, photos, finished } = row;
   const count = done?.size ?? 0;
   const percent = total > 0 ? Math.round((count / total) * 100) : 0;
   const fill = (team.pathId && PATH_COLORS[team.pathId]) || '#58CC02';
-  const progressLabel = `${team.name}: ${count} of ${total} clues completed`;
+  const progressLabel = `${team.name}: ${count} of ${total} ${units} completed`;
 
   const status = team.photoStatus;
   const waiting = status?.queuedUploads ?? 0;
@@ -156,7 +158,7 @@ function TeamCard({ row, total, now }: { row: TeamRow; total: number; now: numbe
             role="progressbar" aria-label={progressLabel} aria-valuemin={0} aria-valuemax={total} aria-valuenow={count}>
             <div className={`h-full ${finished ? '' : 'progress-stripes'}`} style={{ width: `${percent}%`, backgroundColor: finished ? '#58CC02' : fill }} />
           </div>
-          {finished ? <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> All clues done</span> : <span>{count} of {total} clues</span>}
+          {finished ? <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> All {units} done</span> : <span>{count} of {total} {units}</span>}
         </div>
       ) : (
         <p className="mt-1.5 text-xs font-bold text-ink/75">Waiting for first progress update · joined {relativeTime(team.joinedAt, now)}</p>
@@ -176,13 +178,13 @@ function TeamCard({ row, total, now }: { row: TeamRow; total: number; now: numbe
 }
 
 /** Compact team × clue matrix. Scrolls sideways on phones with the team column pinned. */
-function ClueGrid({ rows, clues }: { rows: TeamRow[]; clues: Array<{ id: string; number: number; title: string }> }) {
+function ClueGrid({ rows, clues, choice }: { choice: boolean; rows: TeamRow[]; clues: Array<{ id: string; number: number; title: string }> }) {
   return (
     <div className="mt-2 rounded-2xl border-2 border-ink bg-white">
       <div className="relative max-w-full overflow-x-auto overscroll-x-contain rounded-2xl">
         <table className="w-max min-w-full border-collapse text-sm">
           <caption className="px-3 pb-1 pt-2.5 text-left text-xs font-semibold text-ink/65">
-            <span className="mr-3 inline-flex items-center gap-1"><Cell state="done" /> Clue done</span>
+            <span className="mr-3 inline-flex items-center gap-1"><Cell state="done" /> {choice ? 'Category' : 'Clue'} done</span>
             <span className="mr-3 inline-flex items-center gap-1"><Cell state="photo" /> Photo sent</span>
             <span className="inline-flex items-center gap-1"><Cell state="unknown" /> No progress yet</span>
           </caption>
@@ -191,8 +193,10 @@ function ClueGrid({ rows, clues }: { rows: TeamRow[]; clues: Array<{ id: string;
               <th scope="col" className="sticky left-0 z-[1] bg-white px-3 py-1.5 text-left text-xs font-extrabold uppercase tracking-wide text-ink/60">Team</th>
               {clues.map(clue => (
                 <th key={clue.id} scope="col" className="min-w-[2.25rem] px-0.5 py-1.5 text-center font-display text-sm" title={clue.title}>
-                  <span aria-hidden="true">{clue.number}</span>
-                  <span className="sr-only">Clue {clue.number}: {clue.title}</span>
+                  {choice ? <span className="block w-24 whitespace-normal px-1 text-xs">{clue.title}</span> : <>
+                    <span aria-hidden="true">{clue.number}</span>
+                    <span className="sr-only">Clue {clue.number}: {clue.title}</span>
+                  </>}
                 </th>
               ))}
             </tr>

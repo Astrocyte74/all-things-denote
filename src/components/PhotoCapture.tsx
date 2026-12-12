@@ -12,7 +12,7 @@ interface PhotoCaptureProps {
   category: Category;
   onCaptureComplete?: (challengeId: string) => void;
   onPhotoSaved?: () => void | Promise<void>; // Callback when photo is saved to gallery
-  variant?: 'default' | 'display';
+  variant?: 'default' | 'display' | 'optional';
   pathId?: string;
   teamName?: string;
   /** Event/team scope, captured with the photo; absent for a local game. */
@@ -113,10 +113,12 @@ export function PhotoCapture({ challenge, category, onCaptureComplete, onPhotoSa
         aria-busy={saving}
         className={variant === 'display'
           ? `btn-3d btn-go inline-flex min-h-14 items-center gap-1.5 rounded-2xl px-2 py-3 min-[360px]:gap-2 min-[360px]:px-5 text-ink ${pulse && !saving && !error ? 'animate-pulse-ring' : ''}`
+          : variant === 'optional' ? 'btn-3d btn-white inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 font-bold text-ink'
           : 'btn-3d btn-sky rounded-xl p-2 text-ink'}
-        aria-label={saving ? 'Saving photo' : retryFile ? 'Retry saving photo' : 'Take photo for this clue'}
+        aria-label={saving ? 'Saving photo' : retryFile ? 'Retry saving photo' : variant === 'optional' ? 'Take photo' : 'Take photo for this clue'}
       >
         <Icon className={`${variant === 'display' ? 'h-7 w-7' : 'h-5 w-5'} ${saving ? 'animate-spin' : ''}`} strokeWidth={2.5} />
+        {variant === 'optional' && (saving ? 'Saving…' : retryFile ? 'Retry photo' : 'Take photo')}
         {variant === 'display' && <span className="font-display text-lg">{saving ? 'Saving…' : retryFile ? 'Retry photo' : 'Take photo'}</span>}
       </button>
       {saving && <span role="status" className="text-sm font-bold text-ink">Saving…</span>}

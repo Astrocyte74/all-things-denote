@@ -300,7 +300,7 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
                   <Shuffle className="mt-0.5 h-5 w-5 flex-shrink-0" strokeWidth={2.75} aria-hidden="true" />
                   <div>
                     <p className="font-display text-xl leading-tight">Your team name is a surprise</p>
-                    <p className="mt-0.5 text-sm font-semibold text-ink/75">Tap Join to get a random team name and see your path.</p>
+                    <p className="mt-0.5 text-sm font-semibold text-ink/75">Tap Join to get a random team name.</p>
                   </div>
                 </div>
               ) : !legacy && (
@@ -377,7 +377,7 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
                 </p>
               </div>
 
-              <p className="mt-3 text-sm font-semibold leading-snug text-ink/80">We’ll assign your path. Your leader sees your clue progress when you’re online.</p>
+              <p className="mt-3 text-sm font-semibold leading-snug text-ink/80">{pack.playMode === 'choice' ? 'Choose together in any order. Your leader sees which activities you finish when you’re online.' : 'We’ll assign your path. Your leader sees your clue progress when you’re online.'}</p>
 
               <button
                 type="button"

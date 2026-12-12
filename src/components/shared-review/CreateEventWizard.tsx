@@ -43,8 +43,9 @@ export function CreateEventWizard({ packId }: { packId?: string }) {
   const [autoList, setAutoList] = useState(false);
   const [naming, setNaming] = useState<TeamNamingSettings>(DEFAULT_TEAM_NAMING);
   const [customPermissionEdited, setCustomPermissionEdited] = useState(false);
-  // Live photo sending is on by default for new events; teams can still turn it off.
-  const [autoUpload, setAutoUpload] = useState(true);
+  // Choice activities can include personal visits. Default to sharing selected photos.
+  const [sharingOverride, setAutoUpload] = useState<boolean>();
+  const autoUpload = sharingOverride ?? (pack.playMode !== 'choice');
   const [titleError, setTitleError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -126,7 +127,7 @@ export function CreateEventWizard({ packId }: { packId?: string }) {
           {titles[step]}
         </h2>
         <p className="mt-0.5 text-sm font-semibold text-ink/70">
-          {step === 0 && 'Every team plays the same game. Paths are shared out automatically.'}
+          {step === 0 && 'Choose a game to see how teams will play.'}
           {step === 1 && 'Teams see this when they scan your QR code.'}
           {step === 2 && 'Each name goes to one team.'}
         </p>
@@ -269,15 +270,18 @@ function GameStep({ gameId, onChoose }: { gameId: string; onChoose: (id: string)
 function GamePreview({ pack }: { pack: GamePack }) {
   const clues = packClues(pack.id);
   const sample = clues[0]?.challenge;
+  const choice = pack.playMode === 'choice';
   const hasStarts = pack.paths.every(path => path.startLocation);
   return (
     <div className="border-t-2 border-dashed border-ink/25 px-3 pb-3 pt-2.5">
       <p className="text-[0.95rem] font-medium leading-snug text-ink/85">{pack.library.summary}</p>
       <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-extrabold text-ink/70" aria-label="Game details">
         <li className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />{pack.locationLabel ?? pack.setting}</li>
-        <li className="flex items-center gap-1"><Camera className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />{clues.length} photo clues</li>
-        {pack.paths.length > 1 && <li className="flex items-center gap-1"><Route className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />{pack.paths.length} paths, balanced for you</li>}
+        <li className="flex items-center gap-1"><Camera className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />{clues.length} {choice ? 'activity ideas' : 'photo clues'}</li>
+        {choice && <li>One per category · Any order</li>}
+        {!choice && pack.paths.length > 1 && <li className="flex items-center gap-1"><Route className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />{pack.paths.length} paths, balanced for you</li>}
       </ul>
+      {pack.leaderNote && <p className="mt-2 rounded-xl bg-cream p-2.5 text-sm font-semibold text-ink/85">{pack.leaderNote}</p>}
       {hasStarts && (
         <div className="mt-2.5">
           <p className="text-xs font-extrabold text-ink/75">Where teams start</p>
@@ -290,7 +294,7 @@ function GamePreview({ pack }: { pack: GamePack }) {
       )}
       {sample && (
         <div className="mt-2.5 rounded-xl border-2 border-ink/20 bg-white/70 p-2.5">
-          <p className="text-[0.68rem] font-extrabold uppercase tracking-wider text-ink/60">Sample clue</p>
+          <p className="text-[0.68rem] font-extrabold uppercase tracking-wider text-ink/60">{choice ? 'Sample activity' : 'Sample clue'}</p>
           <p className="mt-0.5 font-display text-base leading-tight">{sample.title}</p>
           {sample.scriptureClue ? (
             <p className="mt-1 text-sm font-semibold leading-snug text-ink/75">
@@ -299,7 +303,7 @@ function GamePreview({ pack }: { pack: GamePack }) {
           ) : sample.photoTarget && (
             <p className="mt-0.5 text-sm font-semibold leading-snug text-ink/75">{sample.photoTarget}</p>
           )}
-          <p className="mt-1.5 text-xs font-semibold text-ink/60">Teams can take photos to compare later or mark finds as done without a photo.</p>
+          <p className="mt-1.5 text-xs font-semibold text-ink/60">{choice ? 'Teams can try extra activities and skip photos.' : 'Teams can take photos to compare later or mark finds as done without a photo.'}</p>
         </div>
       )}
     </div>

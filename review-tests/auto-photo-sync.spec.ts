@@ -58,7 +58,7 @@ test('lost upload reply and leader deletion never resurrect a photo; closing upl
 });
 
 test('wizard defaults on and a failed join-time opt-out never becomes an automatic opt-in',async({page,request,baseURL})=>{
- await page.goto('./');await page.getByRole('button',{name:'Start an event',exact:true}).click();await page.getByRole('radio',{name:/Christmas/}).locator('..').click();await page.getByRole('button',{name:'Next',exact:true}).click();await page.getByRole('textbox',{name:'Event name',exact:true}).fill('Wizard default');await page.getByRole('button',{name:'Next',exact:true}).click();await expect(sharing(page)).toBeChecked();
+ await page.goto('./');await page.getByRole('button',{name:'Start an event',exact:true}).click();await page.getByRole('radio',{name:/Christmas story/}).locator('..').click();await page.getByRole('button',{name:'Next',exact:true}).click();await page.getByRole('textbox',{name:'Event name',exact:true}).fill('Wizard default');await page.getByRole('button',{name:'Next',exact:true}).click();await expect(sharing(page)).toBeChecked();
  const e=await make(request,baseURL!);await page.goto(e.invite);await sharing(page).click();await page.getByRole('button',{name:'Use my own name',exact:true}).click();await page.getByRole('textbox',{name:/Your own name/}).fill('Opt-out team');
  // Fail the first settings transaction, not registration or photo storage.
  await page.evaluate(()=>{const original=IDBDatabase.prototype.transaction;let once=true;IDBDatabase.prototype.transaction=function(...args:Parameters<typeof original>){if(once&&String(args[0]).includes('photoSyncSettings')&&args[1]==='readwrite'){once=false;throw new DOMException('Synthetic settings failure','QuotaExceededError');}return original.apply(this,args);};});
