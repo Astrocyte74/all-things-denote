@@ -111,29 +111,34 @@ test('a rejected photo stays on the phone while the next photo reaches the leade
   expect(await dbRows(page)).toHaveLength(2);
 });
 
-test('reconnecting retries a network failure immediately and preserves the original upload ID', async ({page, request, baseURL}) => {
-  const event = await make(request, baseURL!);
-  await join(page, event.invite);
-  // Lose the response after storage succeeds. A new request must reuse the same ID.
-  await page.evaluate(() => {
-    const send = XMLHttpRequest.prototype.send;
-    XMLHttpRequest.prototype.send = function(body) {
-      if (body instanceof FormData && body.has('photo')) {
-        XMLHttpRequest.prototype.send = send;
-        this.onload = () => this.onerror?.call(this, new ProgressEvent('error'));
-      }
-      return send.call(this, body);
-    };
+for (const reconnect of [true, false]) {
+  test(reconnect ? 'reconnecting retries a network failure immediately and preserves the original upload ID'
+    : 'a lost reply retries on a still-online phone before the next dashboard refresh', async ({page, request, baseURL}) => {
+    const event = await make(request, baseURL!);
+    await join(page, event.invite);
+    // Lose the response after storage succeeds. A new request must reuse the same ID.
+    await page.evaluate(() => {
+      const send = XMLHttpRequest.prototype.send;
+      XMLHttpRequest.prototype.send = function(body) {
+        if (body instanceof FormData && body.has('photo')) {
+          XMLHttpRequest.prototype.send = send;
+          this.onload = () => this.onerror?.call(this, new ProgressEvent('error'));
+        }
+        return send.call(this, body);
+      };
+    });
+    await capture(page);
+    await expect.poll(async () => (await dbRows(page, 'photoSyncJobs'))[0]?.attempts).toBe(1);
+    if (reconnect) {
+      await page.context().setOffline(true);
+      await page.context().setOffline(false);
+    }
+    await expect.poll(async () => (await dbRows(page, 'photoSyncJobs')).length, {timeout:reconnect ? 8000 : 16000}).toBe(0);
+    const photos = (await state(request, event.access)).photos;
+    expect(photos).toHaveLength(1);
+    expect(photos[0].localPhotoId).toBe((await dbRows(page))[0].id);
   });
-  await capture(page);
-  await expect.poll(async () => (await dbRows(page, 'photoSyncJobs'))[0]?.attempts).toBe(1);
-  await page.context().setOffline(true);
-  await page.context().setOffline(false);
-  await expect.poll(async () => (await dbRows(page, 'photoSyncJobs')).length, {timeout:8000}).toBe(0);
-  const photos = (await state(request, event.access)).photos;
-  expect(photos).toHaveLength(1);
-  expect(photos[0].localPhotoId).toBe((await dbRows(page))[0].id);
-});
+}
 
 test('a new manual photo starts selected and an explicitly skipped one stays unchecked after reload', async ({page, request, baseURL}) => {
   const event = await make(request, baseURL!);

@@ -108,9 +108,12 @@ test('twenty simultaneous random joins get unique names and balanced paths even 
   assert.equal((await join(event,{name:'Chosen instead',nameSource:'custom'})).status,400);
   assert.equal((await join(event,{name:'First Finders',nameSource:'suggested'})).status,400);
   const credentials = Array.from({length:20},token);
-  const responses = await Promise.all(credentials.map(credential=>join(event,{name:'',nameSource:'random',token:credential})));
-  for(const response of responses) assert.equal(response.status,200,await response.clone().text());
-  const teams = await Promise.all(responses.map(async r=>(await r.json()).snapshot.team));
+  const teams = await Promise.all(credentials.map(async credential => {
+    const response = await join(event,{name:'',nameSource:'random',token:credential});
+    const body = await response.text();
+    assert.equal(response.status,200,body);
+    return JSON.parse(body).snapshot.team;
+  }));
   assert.equal(new Set(teams.map(t=>t.name)).size,20);
   assert(teams.some(t=>t.name==='First Finders'));
   const christmas = (await invite(await create())).joinOptions.names;

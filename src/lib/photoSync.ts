@@ -27,14 +27,14 @@ export function startPhotoSync() {
   let stopped = false, running = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const canRun = () => !stopped && !paused && navigator.onLine && document.visibilityState === 'visible';
-  let reopenTimer: ReturnType<typeof setTimeout> | undefined;
-  let reopenDeadline = Infinity;
-  function scheduleReopenCheck(deadline: number) {
-    if (stopped || deadline >= reopenDeadline) return;
-    clearTimeout(reopenTimer);
-    reopenDeadline = deadline;
-    reopenTimer = setTimeout(() => {
-      reopenDeadline = Infinity;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let retryDeadline = Infinity;
+  function scheduleRetry(deadline: number) {
+    if (stopped || deadline >= retryDeadline) return;
+    clearTimeout(retryTimer);
+    retryDeadline = deadline;
+    retryTimer = setTimeout(() => {
+      retryDeadline = Infinity;
       void flush();
     }, Math.max(0, deadline - Date.now()));
   }
@@ -50,8 +50,9 @@ export function startPhotoSync() {
       if (!settings || settings.expiresAt <= Date.now() || ((!settings.enabled || pendingPhotoChoice(job.huntId)===false) && job.operation === 'upload')) { await finishPhotoJob(job); continue; }
       if (current.blocked) continue;
       const reopenAt = reopenCheckAt(current);
-      if ((reopenAt ?? current.nextAttempt) > Date.now()) {
-        if (reopenAt !== undefined) scheduleReopenCheck(reopenAt);
+      const due = reopenAt ?? current.nextAttempt;
+      if (due > Date.now()) {
+        if (reopenAt !== undefined || current.failureScope === 'connection') scheduleRetry(due);
         continue;
       }
       const pausedByAnotherJob = fresh.jobs.some(item =>
@@ -71,7 +72,7 @@ export function startPhotoSync() {
           if (reopenAt !== undefined && (await fetchUploadStatus(settings.access, controller.signal)).closed) {
             const nextAttempt = Date.now() + CLOSED_CHECK_MS;
             await finishPhotoJob(job, { failureScope: 'closed', error: current.error, attempts: current.attempts, nextAttempt });
-            scheduleReopenCheck(nextAttempt);
+            scheduleRetry(nextAttempt);
             continue;
           }
           const photo = await readSyncPhoto(job.photoId);
@@ -94,6 +95,9 @@ export function startPhotoSync() {
         const retryable = scope === 'connection' || scope === 'closed' || scope === 'uploads' || status === 429 ||
           (status !== undefined && status >= 500) || (pendingConflict && attempts < 4);
         let delay = Math.min(300_000, 10_000 * 2 ** Math.min(attempts, 5));
+        // A dropped response on a still-online phone won't trigger an online
+        // event. Retry once before the leader's 20s refresh, then back off.
+        if (scope === 'connection' && attempts === 1) delay = 10_000;
         if (scope === 'uploads' || pendingConflict) delay = 120_000;
         if (scope === 'closed') delay = CLOSED_CHECK_MS;
         const message = scope === 'connection' ? 'Waiting for a connection. Keep the app open to send queued changes.' :
@@ -103,12 +107,12 @@ export function startPhotoSync() {
           explanation = `Clue ${clueNumber}: ${message}`;
           if (code !== 'PHOTO_EXCEEDS_REMAINING_STORAGE') explanation += ' Open the gallery to retake this photo.';
         }
-        if (scope === 'closed') scheduleReopenCheck(Date.now() + delay);
+        const nextAttempt = scope === 'connection' && connectionGeneration !== connectionAtStart ? 0 : Date.now() + delay;
         await finishPhotoJob(job, {
           attempts, error: explanation,
-          blocked: !retryable, failureScope: scope,
-          nextAttempt: scope === 'connection' && connectionGeneration !== connectionAtStart ? 0 : Date.now() + delay,
+          blocked: !retryable, failureScope: scope, nextAttempt,
         });
+        if (scope === 'closed' || scope === 'connection') scheduleRetry(nextAttempt);
       } finally { active=null; announce(); }
     }
   };
@@ -145,5 +149,5 @@ export function startPhotoSync() {
   window.addEventListener('offline',changed); window.addEventListener('storage',storage);
   document.addEventListener('visibilitychange',changed);
   const interval=setInterval(()=>void flush(),30_000); changed();
-  return()=>{stopped=true;clearTimeout(timer);clearTimeout(reopenTimer);clearInterval(interval);active?.controller.abort();window.removeEventListener(PHOTO_SYNC_CHANGED,changed);window.removeEventListener('online',reconnected);window.removeEventListener('offline',changed);window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',changed);};
+  return()=>{stopped=true;clearTimeout(timer);clearTimeout(retryTimer);clearInterval(interval);active?.controller.abort();window.removeEventListener(PHOTO_SYNC_CHANGED,changed);window.removeEventListener('online',reconnected);window.removeEventListener('offline',changed);window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',changed);};
 }
