@@ -18,7 +18,7 @@ import { OfflineNotice } from '@/components/OfflineNotice';
 import { getPhotoCount } from '@/lib/photoStorage';
 import { resetGame } from '@/lib/resetGame';
 import { cleanTeamName, TEAM_NAME_LIMIT } from '@/lib/teamName';
-import { openReview, openReviewHome, readReviewRoute, type ReviewRoute, type EventAccess, type ReviewSnapshot } from '@/lib/sharedReview';
+import { getSavedAccess, openReview, openReviewHome, readReviewRoute, type ReviewRoute, type EventAccess, type ReviewSnapshot } from '@/lib/sharedReview';
 import { eventHuntId, makeEventHunt, type EventHunt } from '@/lib/eventHunt';
 import { recordEventProgress, startProgressSync } from '@/lib/eventProgress';
 import { startPhotoSync } from '@/lib/photoSync';
@@ -90,6 +90,7 @@ function App() {
   const choice = pack.playMode === 'choice';
 
   const activeEvent = eventHunt?.event.packId === pack.id ? eventHunt : null;
+  const leader = activeEvent && getSavedAccess(activeEvent.event.id, 'leader');
   const huntId = activeEvent ? eventHuntId(activeEvent.event.id, activeEvent.team.id) : undefined;
   const selectedPathId = activeEvent?.pathId ?? pathByPack[pack.id] ?? '';
   const selectedPath = pack.paths.find((p) => p.id === selectedPathId);
@@ -155,22 +156,32 @@ function App() {
     setAppState('hunt');
   };
 
-  const prepareEventHunt = (access: EventAccess, snapshot: ReviewSnapshot, play = false) => {
-    const next = makeEventHunt(access, snapshot);
-    if (!next) return;
+  const playEventHunt = (next: EventHunt) => {
     const scope = eventHuntId(next.event.id, next.team.id);
-    const scanned = reviewRoute?.screen === 'event' ? reviewRoute.access : null;
-    next.joinToken = scanned?.role === 'join' && scanned.eventId === next.event.id
-      ? scanned.token : savedEventHunts[scope]?.joinToken;
     setEventHunt(next);
-    setSavedEventHunts(previous => ({ ...previous, [scope]: next }));
     setActivePackId(next.event.packId);
     setBonusUnlocked(false);
     setGalleryOpen(false);
     setPathSelectionOpen(false);
     setProgress({ completed: 0, total: 0 });
     setAppState(startedByPack[scope] ? 'hunt' : 'rules');
-    if (play) leaveReview();
+    if (reviewRoute) leaveReview();
+  };
+  const resumeTeam = (access: EventAccess) => {
+    const saved = Object.values(savedEventHunts).find(hunt =>
+      hunt.event.id === access.eventId && hunt.access.token === access.token && hunt.access.role === 'team');
+    if (saved) playEventHunt(saved);
+    else openReview(access);
+  };
+  const prepareEventHunt = (access: EventAccess, snapshot: ReviewSnapshot) => {
+    const next = makeEventHunt(access, snapshot);
+    if (!next) return;
+    const scope = eventHuntId(next.event.id, next.team.id);
+    const scanned = reviewRoute?.screen === 'event' ? reviewRoute.access : null;
+    next.joinToken = scanned?.role === 'join' && scanned.eventId === next.event.id
+      ? scanned.token : savedEventHunts[scope]?.joinToken;
+    setSavedEventHunts(previous => ({ ...previous, [scope]: next }));
+    playEventHunt(next);
   };
   const returnToEvent = () => {
     if (activeEvent) openReview(activeEvent.access);
@@ -259,8 +270,9 @@ function App() {
         <SharedReview
           route={reviewRoute}
           onBack={() => { leaveReview(); setAppState('library'); }}
-          onPlay={(access, snapshot) => prepareEventHunt(access, snapshot, true)}
-          onJoined={(access, snapshot) => prepareEventHunt(access, snapshot, true)}
+          onPlay={prepareEventHunt}
+          onJoined={prepareEventHunt}
+          onResumeTeam={resumeTeam}
         />
         </Suspense>
       ) : <>
@@ -272,7 +284,7 @@ function App() {
               <p className="font-display text-xl">{saved.event.title}</p>
               <p className="text-sm font-semibold">{getPackById(saved.event.packId).title} · {saved.team.name}{getPackById(saved.event.packId).playMode !== 'choice' && ` · Path ${saved.pathId}`}</p>
               <p className="mt-1 text-sm text-ink/70">Saved here for offline play, even after the cloud event ends.</p>
-              <button className="btn-3d btn-white mt-3 min-h-11 rounded-2xl px-4 font-extrabold" onClick={() => { setEventHunt(saved); setActivePackId(saved.event.packId); setBonusUnlocked(false); setGalleryOpen(false); setProgress({completed:0,total:0}); setAppState(startedByPack[id] ? 'hunt' : 'rules'); }}>Continue {saved.team.name}</button>
+              <button className="btn-3d btn-white mt-3 min-h-11 rounded-2xl px-4 font-extrabold" onClick={() => playEventHunt(saved)}>Continue {saved.team.name}</button>
             </li>)}
           </ul>
         </details>
@@ -299,7 +311,7 @@ function App() {
               <p className="text-sm font-bold text-ink/70">{activeEvent.event.title}</p>
               <h1 className="font-display text-2xl leading-tight">{teamName}{!choice && <span className="whitespace-nowrap"> · Path {selectedPathId}</span>}</h1>
             </div>
-            <button onClick={returnToEvent} className="min-h-11 shrink-0 text-sm font-bold underline">Back to event</button>
+            <button onClick={leader ? () => openReview(leader) : returnToEvent} className="min-h-11 shrink-0 text-sm font-bold underline">{leader ? 'Leader dashboard' : 'Back to event'}</button>
           </div>
           <PhotoAutoSendControl hunt={activeEvent} compact />
         </div>

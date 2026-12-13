@@ -48,7 +48,7 @@ export function GameLibrary({ packs, summaries, onSelect, onResume, onReset, onO
   const [deviceChoice, setDeviceChoice] = useState<boolean | null>(null);
   const deviceOpen = !eventsFirst || (deviceChoice ?? (savedHunts > 0 || !reviewConfigured));
   const [savedEvents] = useState(() => {
-    try { return getSavedReviews().length; } catch { return 0; }
+    try { return new Set(getSavedReviews().map(item => item.access.eventId)).size; } catch { return 0; }
   });
 
   const openEvents = (intent?: 'create' | 'join') => onOpenSharedReview?.(intent);

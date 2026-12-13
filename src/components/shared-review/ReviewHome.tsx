@@ -61,6 +61,8 @@ export function ReviewHome({ packId, intent, onBack }: ReviewHomeProps) {
         {sortedSaved.map(item => {
           const pack = getPackById(item.packId);
           const leader = item.access.role === 'leader';
+          const bothRoles = sortedSaved.some(other => other.access.eventId === item.access.eventId && other.access.role !== item.access.role);
+          const label = bothRoles ? `${item.title} (${item.access.role})` : item.title;
           return (
             <li key={`${item.access.eventId}:${item.access.role}`} className="sticker-card flex items-center gap-3 p-3 sm:p-4">
               <PackBadge pack={pack} />
@@ -76,9 +78,9 @@ export function ReviewHome({ packId, intent, onBack }: ReviewHomeProps) {
               </div>
               <button
                 type="button"
-                onClick={() => { forgetReview(item.access.eventId); setSaved(getSavedReviews()); }}
+                onClick={() => { forgetReview(item.access.eventId, item.access.role); setSaved(getSavedReviews()); }}
                 className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl text-ink/60 hover:bg-coral-soft hover:text-ink"
-                aria-label={`Remove ${item.title} from this device`}
+                aria-label={`Remove ${label} from this device`}
                 title="Remove from this device"
               >
                 <Trash2 className="h-4 w-4" strokeWidth={2.5} />
@@ -87,7 +89,7 @@ export function ReviewHome({ packId, intent, onBack }: ReviewHomeProps) {
                 type="button"
                 onClick={() => openReview(item.access)}
                 className="btn-3d btn-go inline-flex min-h-11 flex-shrink-0 items-center gap-1 rounded-2xl px-4 font-display text-lg tracking-wide text-ink"
-                aria-label={`Open ${item.title}`}
+                aria-label={`Open ${label}`}
               >
                 Open <ArrowRight className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
               </button>
@@ -95,7 +97,7 @@ export function ReviewHome({ packId, intent, onBack }: ReviewHomeProps) {
           );
         })}
       </ul>
-      <p className="mt-2 text-xs font-semibold text-ink/60">Removing an event here forgets its link on this device. Keep your private leader link to reopen an event on another device.</p>
+      <p className="mt-2 text-xs font-semibold text-ink/60">Removing a link here only forgets that role on this device. Keep your private leader link to reopen an event on another device.</p>
 
     </section>
   );

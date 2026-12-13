@@ -1,3 +1,4 @@
+import { readHuntValue, writeHuntValue } from './huntStorage';
 import { sharePhotoPreview } from './sharePhotoPreview';
 import type { StoredPhoto } from './photoStorage';
 import type { TeamNamingSettings } from './teamNaming';
@@ -91,21 +92,27 @@ function randomToken() {
 
 export function getSavedReviews(): SavedReview[] {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const value: unknown = JSON.parse(readHuntValue(STORAGE_KEY) || '[]');
     if (!Array.isArray(value)) return [];
     return value.filter((entry): entry is SavedReview => Boolean(entry && EVENT_ID.test(entry.access?.eventId) && TOKEN.test(entry.access?.token) && ['leader', 'team'].includes(entry.access.role) && typeof entry.title === 'string' && typeof entry.packId === 'string' && entry.expiresAt > Date.now()));
   } catch { return []; }
+}
+
+export function getSavedAccess(eventId: string, role: 'leader' | 'team') {
+  return getSavedReviews().find(item => item.access.eventId === eventId && item.access.role === role)?.access;
 }
 
 export function rememberReview(access: EventAccess, event: ReviewEvent) {
   if (access.role === 'join') return;
   const saved = getSavedReviews().filter(item => !(item.access.eventId === access.eventId && item.access.role === access.role));
   saved.unshift({ access, title: event.title, packId: event.packId, expiresAt: event.expiresAt });
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved.slice(0, 30))); } catch { /* The current private link still works. */ }
+  writeHuntValue(STORAGE_KEY, JSON.stringify(saved.slice(0, 30)));
 }
 
-export function forgetReview(eventId: string) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getSavedReviews().filter(item => item.access.eventId !== eventId))); } catch { /* The event may already be deleted. */ }
+// Removing a shortcut forgets just that role. Deleting the event clears both.
+export function forgetReview(eventId: string, role?: EventAccess['role']) {
+  const saved = getSavedReviews().filter(item => item.access.eventId !== eventId || (role && item.access.role !== role));
+  writeHuntValue(STORAGE_KEY, JSON.stringify(saved));
 }
 
 export function readReviewRoute(): ReviewRoute | null {

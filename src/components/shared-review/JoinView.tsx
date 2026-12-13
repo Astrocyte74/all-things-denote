@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, ArrowRight, Loader2, Lock, PencilLine, RefreshCw, Shuffle } from 'lucide-react';
 import { getPackById } from '@/data/packs';
 import { cleanTeamName, TEAM_NAME_LIMIT } from '@/lib/teamName';
-import { fetchReview, getSavedReviews, joinReview, openReview, type EventAccess, type ReviewSnapshot } from '@/lib/sharedReview';
+import { fetchReview, getSavedAccess, joinReview, openReview, type EventAccess, type ReviewSnapshot } from '@/lib/sharedReview';
 import { shuffledSuggestions } from '@/lib/eventNames';
 import { DEFAULT_TEAM_NAMING, teamNameKey } from '@/lib/teamNaming';
 import { describeError, errorStatus, formatExpiry, savedTeamDefaults } from './common';
@@ -40,7 +40,7 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
   const outOfNames = !legacy && !random && available.length === 0;
 
   const ids = { name: useId(), choices: useId(), status: useId(), autoLabel: useId(), autoHint: useId() };
-  const savedTeam = getSavedReviews().find(item => item.access.eventId === event.id && item.access.role === 'team');
+  const savedTeam = getSavedAccess(event.id, 'team');
   const [showForm, setShowForm] = useState(!savedTeam);
   const [shown, setShown] = useState(() => shuffledSuggestions(available, CHOICE_COUNT));
   const [choice, setChoice] = useState<Choice>(legacy ? { kind: 'custom' } : null);
@@ -250,7 +250,7 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
               <p className="font-bold">This phone already joined this event.</p>
               <button
                 type="button"
-                onClick={() => openReview(savedTeam.access)}
+                onClick={() => openReview(savedTeam)}
                 className="btn-3d btn-go mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 font-display text-xl tracking-wide text-ink"
               >
                 Continue as your team <ArrowRight className="h-5 w-5" strokeWidth={3} aria-hidden="true" />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { fetchReview, forgetReview, openReviewHome, type EventAccess, type ReviewRoute, type ReviewSnapshot } from '@/lib/sharedReview';
+import { fetchReview, forgetReview, getSavedAccess, openReview, openReviewHome, type EventAccess, type ReviewRoute, type ReviewSnapshot } from '@/lib/sharedReview';
 import { describeError, errorStatus } from './shared-review/common';
 import { Notice, ReviewShell } from './shared-review/ui';
 import { ReviewHome } from './shared-review/ReviewHome';
@@ -15,6 +15,7 @@ interface SharedReviewProps {
   onBack: () => void;
   /** Leave shared review and open a game (team has no photos yet). */
   onPlay: (access: EventAccess, snapshot: ReviewSnapshot) => void;
+  onResumeTeam: (access: EventAccess) => void;
   onJoined: (access: EventAccess, snapshot: ReviewSnapshot) => void;
 }
 
@@ -23,15 +24,15 @@ interface SharedReviewProps {
  * clue-by-clue leader comparison. Rendered by App whenever the URL hash
  * holds a review route; normal hunt state stays untouched underneath.
  */
-export function SharedReview({ route, onBack, onPlay, onJoined }: SharedReviewProps) {
+export function SharedReview({ route, onBack, onPlay, onJoined, onResumeTeam }: SharedReviewProps) {
   const routeKey = route.screen === 'home' ? `home:${route.packId ?? ''}:${route.intent ?? ''}` : `${route.access.eventId}:${route.access.role}:${route.access.token}`;
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [routeKey]);
 
   if (route.screen === 'home') return <ReviewHome key={routeKey} packId={route.packId} intent={route.intent} onBack={onBack} />;
-  return <ReviewEvent key={routeKey} access={route.access} showInvite={route.showInvite} onBack={onBack} onPlay={onPlay} onJoined={onJoined} />;
+  return <ReviewEvent key={routeKey} access={route.access} showInvite={route.showInvite} onBack={onBack} onPlay={onPlay} onJoined={onJoined} onResumeTeam={onResumeTeam} />;
 }
 
-function ReviewEvent({ access, showInvite, onBack, onPlay, onJoined }: { access: EventAccess; showInvite: boolean } & Pick<SharedReviewProps, 'onBack' | 'onPlay' | 'onJoined'>) {
+function ReviewEvent({ access, showInvite, onBack, onPlay, onJoined, onResumeTeam }: { access: EventAccess; showInvite: boolean } & Pick<SharedReviewProps, 'onBack' | 'onPlay' | 'onJoined' | 'onResumeTeam'>) {
   const [snapshot, setSnapshot] = useState<ReviewSnapshot | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -65,13 +66,16 @@ function ReviewEvent({ access, showInvite, onBack, onPlay, onJoined }: { access:
   useEffect(() => { void refresh(); }, [refresh]);
 
   const backToReviews = () => openReviewHome();
+  const leader = access.role !== 'leader' && getSavedAccess(access.eventId, 'leader');
+  const leaderBack = leader ? { onBack: () => openReview(leader), backLabel: 'Leader dashboard' } : undefined;
   const status = errorStatus(error);
   const gone = status === 401 || status === 404 || status === 410;
 
   // First load failed (or the link is dead): full-page state.
   if (!snapshot || gone) {
+    const team = !gone && access.role === 'leader' && getSavedAccess(access.eventId, 'team');
     return (
-      <ReviewShell onBack={onBack}>
+      <ReviewShell onBack={onBack} {...leaderBack}>
         {!error ? (
           <p role="status" className="flex items-center justify-center gap-2 py-24 font-display text-2xl text-ink/70">
             <Loader2 className="h-6 w-6 animate-spin" strokeWidth={3} aria-hidden="true" /> Opening event…
@@ -87,8 +91,13 @@ function ReviewEvent({ access, showInvite, onBack, onPlay, onJoined }: { access:
                   {refreshing && <Loader2 className="h-5 w-5 animate-spin" strokeWidth={3} aria-hidden="true" />} Try again
                 </button>
               )}
+              {team && (
+                <button type="button" onClick={() => onResumeTeam(team)} className="btn-3d btn-white min-h-12 rounded-2xl px-5 font-extrabold text-ink">
+                  Resume my hunt
+                </button>
+              )}
               {gone && access.role !== 'join' && (
-                <button type="button" onClick={() => { forgetReview(access.eventId); backToReviews(); }} className="btn-3d btn-white min-h-12 rounded-2xl px-5 font-extrabold text-ink">
+                <button type="button" onClick={() => { forgetReview(access.eventId, access.role); backToReviews(); }} className="btn-3d btn-white min-h-12 rounded-2xl px-5 font-extrabold text-ink">
                   Remove from this device
                 </button>
               )}
@@ -102,12 +111,12 @@ function ReviewEvent({ access, showInvite, onBack, onPlay, onJoined }: { access:
 
   // Later refreshes that fail keep the last good snapshot on screen.
   const refreshError = error ? describeError(error) : null;
-  const shellBack = { onBack: backToReviews, backLabel: 'All events' };
+  const shellBack = leaderBack ?? { onBack: backToReviews, backLabel: 'All events' };
 
   if (snapshot.role === 'leader') {
     return (
       <ReviewShell {...shellBack} wide>
-        <LeaderView showInvite={showInvite} access={access} snapshot={snapshot} setSnapshot={applySnapshot} refresh={refresh} refreshing={refreshing} refreshError={refreshError} updatedAt={updatedAt} />
+        <LeaderView onResumeTeam={onResumeTeam} showInvite={showInvite} access={access} snapshot={snapshot} setSnapshot={applySnapshot} refresh={refresh} refreshing={refreshing} refreshError={refreshError} updatedAt={updatedAt} />
       </ReviewShell>
     );
   }
@@ -120,7 +129,7 @@ function ReviewEvent({ access, showInvite, onBack, onPlay, onJoined }: { access:
     );
   }
   return (
-    <ReviewShell onBack={onBack}>
+    <ReviewShell onBack={onBack} {...leaderBack}>
       <JoinView access={access} snapshot={snapshot} onJoined={onJoined} />
     </ReviewShell>
   );

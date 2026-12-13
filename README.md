@@ -112,6 +112,16 @@ menu is available from the checklist and finish screen.
 
 ## Group events
 
+**Leading and playing on one phone** works in every game. Let the other teams
+scan first, then tap **Play as a team** on the QR screen or leader dashboard.
+Join once for your group. You use one team spot and the same photo sharing
+settings as other teams. Tap **Menu → Leader dashboard** to check on everyone
+or show the QR code again. **Resume my hunt** returns to your team's progress.
+
+Keep the leader phone with you. Anyone using that browser can open the dashboard
+for your event. Other teams only need the team invite. In **Your events**, the
+Leader and Team links are saved separately, so removing one leaves the other in place.
+
 1. The leader taps **Start an event**: choose a game and preview a clue, pick or
    edit an event name, then choose **Teams choose** or **Assign randomly**.
    **More ideas** refreshes name suggestions without changing the chosen name.

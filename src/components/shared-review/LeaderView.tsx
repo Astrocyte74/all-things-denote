@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import { zip } from 'fflate';
-import { Copy, Crown, FolderDown, KeyRound, Loader2, Lock, LockOpen, Pencil, QrCode, RefreshCw, Settings2, Share2, Trash2, X } from 'lucide-react';
+import { Copy, Crown, FolderDown, KeyRound, Loader2, Lock, LockOpen, Pencil, Play, QrCode, RefreshCw, Settings2, Share2, Trash2, X } from 'lucide-react';
 import { getPackById } from '@/data/packs';
-import { deleteReview, openReviewHome, reviewLink, setReviewClosed, type EventAccess, type ReviewSnapshot } from '@/lib/sharedReview';
+import { deleteReview, getSavedAccess, openReview, openReviewHome, reviewLink, setReviewClosed, type EventAccess, type ReviewSnapshot } from '@/lib/sharedReview';
 import { copyText, describeError, downloadBlob, formatExpiry, loadReviewPhoto, notify, packClues, relativeTime, slug } from './common';
 import { CompareClues } from './CompareClues';
 import { LeaderDashboard } from './LeaderDashboard';
@@ -15,6 +15,7 @@ import { Notice, PackBadge, QrImage } from './ui';
 
 interface LeaderViewProps {
   showInvite: boolean;
+  onResumeTeam: (access: EventAccess) => void;
   access: EventAccess;
   snapshot: ReviewSnapshot;
   setSnapshot: (snapshot: ReviewSnapshot) => void;
@@ -26,7 +27,7 @@ interface LeaderViewProps {
 
 const POLL_MS = 20_000;
 
-export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh, refreshing, refreshError, updatedAt }: LeaderViewProps) {
+export function LeaderView({ access, showInvite, onResumeTeam, snapshot, setSnapshot, refresh, refreshing, refreshError, updatedAt }: LeaderViewProps) {
   const { event, capacity } = snapshot;
   const freeMiB = capacity ? (capacity.maxBytes - capacity.usedBytes) / (1024 * 1024) : 0;
   const freeSize = freeMiB > 0 && freeMiB < 1 ? 'Under 1' : Math.floor(freeMiB);
@@ -34,7 +35,22 @@ export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh,
   const pack = getPackById(event.packId);
   const waiting = snapshot.teams.reduce((sum, team) => sum + (team.photoStatus?.queuedUploads ?? 0), 0);
   const hasErrors = snapshot.teams.some(team => team.photoStatus?.hasError);
-  const joinLink = snapshot.joinToken ? reviewLink({ eventId: event.id, token: snapshot.joinToken, role: 'join' }) : null;
+  const invite: EventAccess | null = snapshot.joinToken ? { eventId: event.id, token: snapshot.joinToken, role: 'join' } : null;
+  const joinLink = invite && reviewLink(invite);
+  const teamAccess = getSavedAccess(event.id, 'team');
+  const full = snapshot.teams.length >= event.maxTeams;
+  const canJoin = invite && !event.closed && !full;
+  const playButton = (teamAccess || canJoin) && (
+    <button type="button" onClick={() => {
+      if (teamAccess) onResumeTeam(teamAccess);
+      else if (invite) openReview(invite);
+    }} className="btn-3d btn-go mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 font-display text-lg tracking-wide text-ink">
+      <Play className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+      {teamAccess ? 'Resume my hunt' : 'Play as a team'}
+    </button>
+  );
+  const inviteHelp = event.closed ? 'Uploads are closed, so new teams can’t join.'
+    : full ? 'All team spots are taken.' : 'Scan once per team. Use the same phone for the whole hunt.';
   const leaderLink = reviewLink(access);
   const [bigQr, setBigQr] = useState(showInvite);
   useEffect(() => {
@@ -154,6 +170,10 @@ export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh,
                 </button>
               </div>
             </div>
+            {!bigQr && playButton && <div className="text-center">
+              {playButton}
+              <p className="mt-2 text-sm font-semibold text-ink/75">Switch back anytime from Menu → Leader dashboard.</p>
+            </div>}
           </div>
           <div className="grid grid-cols-2 divide-x-2 divide-ink/10 text-center">
             <div className="p-3"><p className="font-display text-3xl leading-none">{snapshot.teams.length}</p><p className="mt-1 text-xs font-extrabold uppercase tracking-wide text-ink/65">{snapshot.teams.length === 1 ? 'Team' : 'Teams'}</p></div>
@@ -208,7 +228,7 @@ export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh,
                 <QrImage value={joinLink} label={`QR code to join ${event.title}`} className="mx-auto aspect-square w-full max-w-[240px]" />
               </button>
               <p className="mt-2 text-center text-sm font-semibold text-ink/70">
-                {event.closed ? 'Uploads are closed, so new teams can’t join.' : 'Scan once per team. Use the same phone for the whole hunt.'}
+                {inviteHelp}
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => void share()} className="btn-3d btn-sun inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl px-3 text-sm font-extrabold text-ink">
@@ -280,12 +300,12 @@ export function LeaderView({ access, showInvite, snapshot, setSnapshot, refresh,
           refresh={refresh}
         />
       )}
-      {bigQr && joinLink && <BigQr count={snapshot.teams.length} stale={Boolean(refreshError)} closed={event.closed} link={joinLink} title={event.title} gameTitle={pack.title} onClose={() => setBigQr(false)} />}
+      {bigQr && joinLink && <BigQr inviteHelp={inviteHelp} playButton={playButton} count={snapshot.teams.length} stale={Boolean(refreshError)} closed={event.closed} link={joinLink} title={event.title} gameTitle={pack.title} onClose={() => setBigQr(false)} />}
     </div>
   );
 }
 
-function BigQr({ count, stale, closed, link, title, gameTitle, onClose }: { count: number; stale: boolean; closed: boolean; link: string; title: string; gameTitle: string; onClose: () => void }) {
+function BigQr({ inviteHelp, playButton, count, stale, closed, link, title, gameTitle, onClose }: { inviteHelp: string; playButton: ReactNode; count: number; stale: boolean; closed: boolean; link: string; title: string; gameTitle: string; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -311,7 +331,8 @@ function BigQr({ count, stale, closed, link, title, gameTitle, onClose }: { coun
         <p role="status" className={`inline-block rounded-full border-2 border-ink px-4 py-1 font-display text-lg ${closed || stale ? 'bg-sun-soft' : 'bg-go-soft'}`}>
           {count} {count === 1 ? 'team' : 'teams'} joined{stale ? ' · Update failed' : ''}
         </p>
-        <p className="mt-2 text-sm font-bold text-ink/80">{closed ? 'Joining is paused. Reopen uploads to let teams in.' : 'Scan with one phone per team. Keep using that phone.'}</p>
+        <p className="mt-2 text-sm font-bold text-ink/80">{inviteHelp}</p>
+        {playButton}
       </div>
     </dialog>
   );

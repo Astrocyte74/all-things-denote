@@ -1,7 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
-import { ArrowLeft, Camera, ChevronRight, CloudUpload, Home, ListChecks, Menu, PencilLine, RotateCcw, Settings2 } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronRight, CloudUpload, Crown, Home, ListChecks, Menu, PencilLine, RotateCcw, Settings2 } from 'lucide-react';
+import { getSavedAccess, openReview } from '@/lib/sharedReview';
 import type { EventHunt } from '@/lib/eventHunt';
 import { usePhotoAutoSend, type PhotoAutoSendState } from '@/hooks/usePhotoAutoSend';
 import { photoSharingStatus } from '@/lib/photoSharingStatus';
@@ -35,6 +36,7 @@ function EventHuntMenu(props: HuntMenuProps & { hunt: EventHunt }) {
 
 function HuntMenuContents({ choice, finished, triggerRef, photoCount, onGallery, onChecklist, eventHunt, onEvent, onEditTeam, onStartOver, onHome, photoSharing }: HuntMenuProps & { photoSharing?: PhotoAutoSendState }) {
   const sharingStatus = photoSharing ? photoSharingStatus(photoSharing) : null;
+  const leader = eventHunt && getSavedAccess(eventHunt.event.id, 'leader');
   const needsAttention = sharingStatus?.tone === 'error';
   const attentionId = useId();
   const [open, setOpen] = useState(false);
@@ -82,6 +84,9 @@ function HuntMenuContents({ choice, finished, triggerRef, photoCount, onGallery,
             </DropdownMenu.Item>
             {eventHunt && <DropdownMenu.Item aria-label="Photo sharing" onSelect={() => setSharing(true)} className={item}>
               <CloudUpload className="h-4 w-4" /><span>Photo sharing<span className="block text-xs font-semibold text-ink/60">Send photos to your leader</span><span className={`block text-xs font-semibold ${needsAttention ? 'text-red-800' : 'text-ink/60'}`}>{sharingStatus?.text}</span></span>
+            </DropdownMenu.Item>}
+            {leader && <DropdownMenu.Item onSelect={() => openReview(leader)} className={item}>
+              <Crown className="h-4 w-4" aria-hidden="true" /> Leader dashboard
             </DropdownMenu.Item>}
             {onChecklist && <DropdownMenu.Item aria-label="Hunt checklist" onSelect={onChecklist} className={item}>
               <ListChecks className="h-4 w-4" /><span>Hunt checklist<span className="block text-xs font-semibold text-ink/60">Browse all clues; return to this one</span></span>
