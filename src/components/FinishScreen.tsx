@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPhotoSummaries, type PhotoSummary } from '@/lib/photoStorage';
 import type { Challenge } from '@/types';
 import type { EventHunt } from '@/lib/eventHunt';
+import { fetchReview } from '@/lib/sharedReview';
 import { usePhotoAutoSend } from '@/hooks/usePhotoAutoSend';
 import { getPackById } from '@/data/packs';
 import { PhotoGallery } from './PhotoGallery';
@@ -15,9 +16,26 @@ import { RotateCcw, Users } from 'lucide-react';
 const PREVIEW_PHOTOS = 6;
 
 /** Speaks up only when the team still has something to do about its photos. */
-function PhotosToSend({ hunt, photoCount, onOpenEvent }: { hunt: EventHunt; photoCount: number; onOpenEvent: () => void }) {
+function PhotosToSend({ hunt, photos, onOpenEvent }: { hunt: EventHunt; photos: PhotoSummary[]; onOpenEvent: () => void }) {
   const { ready, enabled, pending, error } = usePhotoAutoSend(hunt);
-  if (!error && (!ready || (enabled ? !pending : !photoCount))) return null;
+  // Manual uploads leave the originals on the phone. Compare IDs with the
+  // team's server copies before asking anyone to send them again.
+  const [sent, setSent] = useState<Set<string> | null>(null);
+  const checkManual = ready && !enabled && !error && photos.length > 0;
+  useEffect(() => {
+    if (!checkManual) return;
+    let cancelled = false;
+    fetchReview(hunt.access).then(snapshot => {
+      if (cancelled) return;
+      setSent(new Set(snapshot.photos.filter(photo => photo.teamId === hunt.team.id).map(photo => photo.localPhotoId)));
+    }).catch(() => {
+      // Back to event remains available if we cannot verify delivery.
+      if (!cancelled) setSent(null);
+    });
+    return () => { cancelled = true; };
+  }, [checkManual, hunt.access, hunt.team.id, photos]);
+  const unsent = sent && photos.some(photo => !sent.has(photo.id));
+  if (!error && (!ready || (enabled ? !pending : !unsent))) return null;
   const choosing = !error && !enabled;
   return (
     <div className="mt-4 rounded-2xl border-2 border-ink bg-sky-soft p-4 text-center">
@@ -85,7 +103,7 @@ export function FinishScreen({ eventHunt, lastClue, packId, huntId, total, onRev
           <p className="text-sm font-semibold text-ink/70">{pack.title}</p>
         </div>
 
-        {eventHunt && onShareWithEvent && <PhotosToSend hunt={eventHunt} photoCount={photos.length} onOpenEvent={onShareWithEvent} />}
+        {eventHunt && onShareWithEvent && <PhotosToSend hunt={eventHunt} photos={photos} onOpenEvent={onShareWithEvent} />}
 
         <h2 className="mt-6 text-center font-display text-2xl">Your team’s photos {loading ? '' : `(${photos.length})`}</h2>
         {loading ? <p role="status" className="py-8 text-center">Loading your photos…</p>

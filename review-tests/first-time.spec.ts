@@ -29,7 +29,7 @@ test('each event screen leads with the next thing to do, from invite to presenta
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page.getByRole('heading', { name: 'Team progress' })).toBeVisible();
     await expect(page.getByRole('img', { name: /QR code to join/ })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Every team is done!' })).toHaveCount(0);
+    await expect(page.getByText('Every team is done!', { exact: true })).toHaveCount(0);
     await page.reload();
     await expect(page.getByText('Invite another team', { exact: true })).toBeVisible();
     await expect(page.getByRole('img', { name: /QR code to join/ })).not.toBeVisible();
@@ -55,6 +55,7 @@ test('each event screen leads with the next thing to do, from invite to presenta
 
     await expect.poll(async () => (await (await request.get(`${API}/events/${access.eventId}`, { headers })).json()).teams[0].progress?.completedChallengeIds.length).toBe(12);
     await page.reload();
+    await expect(page.getByText('Every team is done!', { exact: true })).toBeVisible();
     await button(page, 'Present photos').click();
     await expect(page.getByRole('dialog', { name: 'Presenting clue 1', exact: true })).toBeVisible();
   } finally {
@@ -63,7 +64,7 @@ test('each event screen leads with the next thing to do, from invite to presenta
   }
 });
 
-test('a finished team sending photos by hand is offered the choice', async ({ page, request, baseURL }) => {
+test('a finished team is prompted only until all manual photos have been sent', async ({ page, request, baseURL }) => {
   const response = await request.post(`${API}/events`, { headers: { 'CF-Connecting-IP': crypto.randomUUID() }, data: { title: 'By hand', packId: 'christmas', autoUploadDefault: false } });
   const { access, snapshot } = await response.json();
   try {
@@ -78,6 +79,14 @@ test('a finished team sending photos by hand is offered the choice', async ({ pa
     }
     await button(page, 'Choose photos to send').click();
     await expect(page.getByRole('heading', { name: 'Choose photos to send' })).toBeVisible();
+    await button(page, 'Send 1 photo').click();
+    await expect(page.getByText('All 1 sent. The leader can see them now.')).toBeVisible();
+    const checked = page.waitForResponse(response =>
+      response.url() === `${API}/events/${access.eventId}` && response.request().method() === 'GET' && response.ok());
+    await button(page, 'Open team hunt').click();
+    await checked;
+    await expect(page.getByText('Your team’s photos (1)')).toBeVisible();
+    await expect(button(page, 'Choose photos to send')).toHaveCount(0);
   } finally {
     await request.delete(`${API}/events/${access.eventId}`, { headers: { Authorization: `Bearer ${access.token}` } });
   }
