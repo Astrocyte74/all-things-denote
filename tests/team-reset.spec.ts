@@ -20,12 +20,12 @@ async function photos(page: Page): Promise<StoredPhoto[]> {
 async function start(page: Page, name = 'The Lost Sheep') {
   await page.goto('./');
   await page.getByRole('button', { name: /Play on this device/ }).click();
-  await page.getByRole('button', { name: 'Christmas', exact: true }).click();
-  await page.getByRole('button', { name: 'Start the hunt', exact: true }).click();
+  await page.getByRole('button', { name: 'Christmas Store Hunt', exact: true }).click();
+  await page.getByRole('button', { name: 'Playing with several teams?', exact: true }).click();
   await page.getByRole('textbox', { name: /Team name/ }).fill(name);
   await page.getByRole('button', { name: /Path B/ }).first().click();
   await page.getByRole('button', { name: "Let's go on Path B" }).click();
-  await page.getByRole('button', { name: 'Start the hunt on Path B' }).click();
+  await page.getByRole('button', { name: 'Start the hunt', exact: true }).click();
 }
 async function home(page: Page) {
   await openChecklist(page);
@@ -41,8 +41,8 @@ async function capture(page: Page, width = 640, height = 480) {
 test('device play offers optional themed suggestions offline and preserves typed names', async ({page}, info) => {
   await page.goto('./');
   await page.getByRole('button', { name: /Play on this device/ }).click();
-  await page.getByRole('button', { name: 'Christmas', exact: true }).click();
-  await page.getByRole('button', { name: 'Start the hunt', exact: true }).click();
+  await page.getByRole('button', { name: 'Christmas Store Hunt', exact: true }).click();
+  await page.getByRole('button', { name: 'Playing with several teams?', exact: true }).click();
   const input = page.getByRole('textbox', { name: /Team name/ });
   await expect(input).toHaveValue('');
   await expect(input).toHaveAttribute('placeholder','e.g. Star Chasers');
@@ -92,9 +92,9 @@ test('names persist, label new JPEGs and exports, and never relabel older photos
   expect((await photos(page)).map(photo => photo.teamName).sort()).toEqual(['New Shepherds', 'The Lost Sheep']);
   await home(page);
   await page.reload();
-  await expect(page.locator('.gl-card').filter({ has: page.getByRole('heading', { name: 'Christmas', exact: true }) })).toContainText('New Shepherds');
+  await expect(page.locator('.gl-card').filter({ has: page.getByRole('heading', { name: 'Christmas Store Hunt', exact: true }) })).toContainText('New Shepherds');
   await page.screenshot({ path: info.outputPath('team-library.png'), fullPage: true, animations: 'disabled' });
-  await page.getByRole('button', { name: 'Continue Christmas', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue Christmas Store Hunt', exact: true }).click();
   // Wait for the asynchronous count: until it loads, the underlying navigation
   // and the visible full-screen challenge briefly share the same gallery label.
   await openHuntMenu(page);await expect(page.getByRole('menuitem',{name:'Photo gallery',exact:true})).toContainText('2');
@@ -124,11 +124,11 @@ test('library reset keeps photos and team; confirmed clear removes only the chos
     };
   }));
   await page.reload();
-  await page.getByRole('button', { name: 'Reset Christmas', exact: true }).click();
+  await page.getByRole('button', { name: 'Reset Christmas Store Hunt', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Christmas');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   expect(await photos(page)).toHaveLength(2);
-  await page.getByRole('button', { name: 'Reset Christmas', exact: true }).click();
+  await page.getByRole('button', { name: 'Reset Christmas Store Hunt', exact: true }).click();
   await page.screenshot({ path: info.outputPath('reset-dialog.png'), animations: 'disabled' });
   await page.getByRole('button', { name: /^Reset progress/ }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
@@ -137,14 +137,14 @@ test('library reset keeps photos and team; confirmed clear removes only the chos
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('teamNameByPack')!).christmas)).toBe('The Lost Sheep');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pathByPack')!).christmas)).toBe('B');
   await expect(page.getByRole('heading', { name: 'Hunt together' })).toBeVisible();
-  await page.getByRole('button', { name: 'Reset Christmas', exact: true }).click();
+  await page.getByRole('button', { name: 'Reset Christmas Store Hunt', exact: true }).click();
   await page.getByRole('button', { name: /^Start fresh/ }).click();
   expect(await photos(page)).toHaveLength(2);
   await page.getByRole('button', { name: 'Delete & start fresh', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   expect((await photos(page)).map(photo => photo.id)).toEqual(['other-team-photo']);
   expect(await page.evaluate(() => ({ teams: JSON.parse(localStorage.getItem('teamNameByPack')!), paths: JSON.parse(localStorage.getItem('pathByPack')!), other: JSON.parse(localStorage.getItem('completedChallenges:creation')!) }))).toEqual({ teams: { creation: 'The Explorers' }, paths: { creation: 'C' }, other: ['c-1'] });
-  await expect(page.getByRole('button', { name: 'Reset Christmas', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Reset Christmas Store Hunt', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Continue Creation Quest', exact: true })).toBeVisible();
 });
 
@@ -152,7 +152,7 @@ test('failed clear leaves photos and progress intact and offers retry', async ({
   await start(page);
   await capture(page);
   await home(page);
-  await page.getByRole('button', { name: 'Reset Christmas', exact: true }).click();
+  await page.getByRole('button', { name: 'Reset Christmas Store Hunt', exact: true }).click();
   await page.getByRole('button', { name: /^Start fresh/ }).click();
   await page.evaluate(() => {
     const original = IDBCursor.prototype.delete;
@@ -198,6 +198,8 @@ test('long team names fit photo captions and the finish screen offers reset', as
   await openMoreOptions(page);await page.getByRole('menuitem',{name:'Start over',exact:true}).click();
   await expect(page.getByRole('alertdialog')).toContainText('Christmas');
   await page.getByRole('button', { name: /^Reset progress/ }).click();
+  await expect(page.getByText('Your team: Path B', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Change path', exact: true }).click();
   await expect(page.getByRole('textbox', { name: /Team name/ })).toHaveValue('W'.repeat(40));
   await expect(page.getByRole('button', { name: /Path B/ }).first()).toHaveAttribute('aria-pressed', 'true');
 });

@@ -12,6 +12,9 @@ interface CompareProps {
   pack: GamePack;
   /** Leader can remove a photo from the event (e.g. an accidental shot). */
   onPhotoDeleted?: () => void;
+  /** Held by the leader page, which also offers Present once every team is done. */
+  presenting: boolean;
+  setPresenting: (presenting: boolean) => void;
 }
 
 interface Column { key: string; team?: ReviewTeam; name: string; pathId?: string; photos: ReviewPhoto[] }
@@ -47,7 +50,7 @@ function photoFilename(clue: Clue, column: Pick<Column, 'name' | 'pathId'>, inde
   return `${String(clue.challenge.number).padStart(2, '0')}-${slug(clue.challenge.title)}-${slug(column.name)}${column.pathId ? `-path-${column.pathId.toLowerCase()}` : ''}${index ? `-${index + 1}` : ''}.jpg`;
 }
 
-export function CompareClues({ access, snapshot, pack, onPhotoDeleted }: CompareProps) {
+export function CompareClues({ access, snapshot, pack, onPhotoDeleted, presenting, setPresenting }: CompareProps) {
   const choice = pack.playMode === 'choice';
   const { clues, byClue, columnsFor } = useClueData(snapshot, pack);
   // Keep the current story in place when a different team adds an earlier activity.
@@ -55,7 +58,6 @@ export function CompareClues({ access, snapshot, pack, onPhotoDeleted }: Compare
   const index = Math.max(0, clues.findIndex(c => c.challenge.id === selected));
   const setIndex = (i: number) => setSelected(clues[i]?.challenge.id);
   const [showPrompt, setShowPrompt] = useState(false);
-  const [presenting, setPresenting] = useState(false);
   const [viewer, setViewer] = useState<{ photoId: string } | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const clue = clues[Math.min(index, clues.length - 1)];
@@ -291,7 +293,7 @@ function Presentation({ choice, access, clue, columns, position, total, onPrev, 
 
   return (
     <div role="dialog" aria-modal="true" aria-label={`Presenting clue ${clue.challenge.number}`} className="sr-stage fixed inset-0 z-[62] flex flex-col text-cream">
-      <div className="safe-top flex flex-shrink-0 items-start gap-3 px-3 pt-3 sm:px-6 sm:pt-5">
+      <div className="flex flex-shrink-0 items-start gap-3 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:pt-[max(1.25rem,env(safe-area-inset-top))]">
         <span className="flex h-12 w-12 flex-shrink-0 -rotate-3 items-center justify-center rounded-2xl border-2 border-cream font-display text-2xl" style={{ backgroundColor: theme.main, color: readableTextOn(theme.main) }}>
           {choice ? clue.category.icon : clue.challenge.number}
         </span>

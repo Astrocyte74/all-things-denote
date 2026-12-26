@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, Camera, ChevronDown, Crown, MapPin, Play, QrCode, RotateCcw, Route, Smartphone, Trophy } from 'lucide-react';
 import { getSavedReviews, reviewConfigured } from '@/lib/sharedReview';
+import { StickerArt } from '@/components/StickerArt';
 import type { GamePack } from '@/types';
 import './GameLibrary.css';
 
@@ -24,6 +25,8 @@ interface GameLibraryProps {
   onResume: (id: string) => void;
   /** Open the reset dialog for this game. */
   onReset: (id: string) => void;
+  /** Arrive with the list of games open and in view (back from a game's page). */
+  showGames?: boolean;
   /**
    * Opens Group events. `'join'` / `'create'` emphasise that flow; no intent
    * opens the events home (saved events first). When omitted, the library
@@ -41,11 +44,20 @@ interface GameLibraryProps {
  * "stretched" title button whose ::after covers the whole card (opens
  * details), plus Continue / View results and Reset buttons layered above it.
  */
-export function GameLibrary({ packs, summaries, onSelect, onResume, onReset, onOpenSharedReview }: GameLibraryProps) {
+export function GameLibrary({ packs, summaries, onSelect, onResume, onReset, onOpenSharedReview, showGames = false }: GameLibraryProps) {
   const eventsFirst = Boolean(onOpenSharedReview);
   const savedHunts = packs.filter(pack => summaries[pack.id]?.started || summaries[pack.id]?.hasSavedData).length;
   // `null` until the user toggles, so late-arriving summaries can still auto-open it.
-  const [deviceChoice, setDeviceChoice] = useState<boolean | null>(null);
+  const [deviceChoice, setDeviceChoice] = useState<boolean | null>(showGames || null);
+  const deviceSection = useRef<HTMLElement>(null);
+  // The games sit below the fold on phones, so opening them has to bring them into view.
+  const revealGames = (behavior: ScrollBehavior) => deviceSection.current?.scrollIntoView({ block: 'start', behavior });
+  useEffect(() => { if (showGames) revealGames('instant'); }, [showGames]);
+  const toggleGames = () => {
+    const opening = !deviceOpen;
+    setDeviceChoice(opening);
+    if (opening) requestAnimationFrame(() => revealGames(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'));
+  };
   const deviceOpen = !eventsFirst || (deviceChoice ?? (savedHunts > 0 || !reviewConfigured));
   const [savedEvents] = useState(() => {
     try { return new Set(getSavedReviews().map(item => item.access.eventId)).size; } catch { return 0; }
@@ -75,12 +87,10 @@ export function GameLibrary({ packs, summaries, onSelect, onResume, onReset, onO
   );
 
   return (
-    <section className="paper-dots min-h-[100svh] px-4 pb-12 pt-8 md:px-8 md:pt-12" aria-labelledby="game-library-title">
+    <section className="paper-dots min-h-[100svh] px-4 pb-12 pt-5 md:px-8 md:pt-12" aria-labelledby="game-library-title">
       <div className="mx-auto max-w-5xl">
         <header className="mb-6 text-center md:mb-9">
-          <p className="mb-1 text-sm font-bold uppercase tracking-[0.14em] text-ink/60">
-            {eventsFirst ? 'Photo scavenger hunts' : `${packs.length} photo ${packs.length === 1 ? 'game' : 'games'}`}
-          </p>
+          {eventsFirst && <StickerArt name="mascot" emoji="🛒" alt="" className="mx-auto mb-1 h-20 w-20 md:h-28 md:w-28" emojiSize="4rem" />}
           <h1
             id="game-library-title"
             tabIndex={-1}
@@ -88,9 +98,9 @@ export function GameLibrary({ packs, summaries, onSelect, onResume, onReset, onO
           >
             {eventsFirst ? 'Hunt together' : 'Choose your adventure'}
           </h1>
-          {!eventsFirst && <p className="mx-auto mt-3 max-w-lg text-base font-medium text-ink/75 md:text-lg">
-            Pick a game for your group. Each one saves its own progress.
-          </p>}
+          <p className="mx-auto mt-2 max-w-sm text-balance text-base font-semibold leading-snug text-ink/80 md:max-w-lg md:text-lg">
+            {eventsFirst ? 'Find everyday things. Snap a photo. Discover what they teach about Christ.' : 'Pick a game for your group. Each one saves its own progress.'}
+          </p>
         </header>
 
         {eventsFirst && (
@@ -132,14 +142,14 @@ export function GameLibrary({ packs, summaries, onSelect, onResume, onReset, onO
         )}
 
         {eventsFirst ? (
-          <section aria-labelledby="gl-device-title" className="animate-rise-in" style={{ animationDelay: '260ms' }}>
+          <section ref={deviceSection} aria-labelledby="gl-device-title" className="animate-rise-in scroll-mt-4" style={{ animationDelay: '260ms' }}>
             <h2 id="gl-device-title" className="m-0">
               <button
                 type="button"
                 className="gl-device flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-dashed border-ink/45 px-4 py-3 text-left"
                 aria-expanded={deviceOpen}
                 aria-controls="gl-device-games"
-                onClick={() => setDeviceChoice(!deviceOpen)}
+                onClick={toggleGames}
               >
                 <span aria-hidden="true" className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-cream">
                   <Smartphone className="h-5 w-5 text-ink" strokeWidth={2.5} />

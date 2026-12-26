@@ -173,10 +173,10 @@ export function ReviewHome({ packId, intent, onBack }: ReviewHomeProps) {
         <button type="button" onClick={() => openReviewHome(packId, 'create')} className="btn-3d btn-white min-h-14 rounded-2xl px-5 font-display text-xl">Start an event</button>
       </div>}
       {savedSection}
-      <details className="my-4 text-sm text-ink/75">
+      {!intent && <details className="my-4 text-sm text-ink/75">
         <summary className="min-h-11 cursor-pointer py-3 font-bold">Using an iPhone for future activities?</summary>
         <p>Before your next activity, open the app in Safari, tap Share, then Add to Home Screen. Open it from that icon when you play. Save photos from your current browser before switching.</p>
-      </details>
+      </details>}
       {intent && <p className="text-center text-sm font-semibold text-ink/70">{intent === 'join' ? 'Organizing the hunt?' : 'Joining someone else’s hunt?'} <button type="button" onClick={() => openReviewHome(packId, intent === 'join' ? 'create' : 'join')} className="min-h-11 px-2 font-extrabold text-ink underline underline-offset-4">{intent === 'join' ? 'Start an event instead' : 'Join an event instead'}</button></p>}
       {scanning && <InviteScanner onClose={() => setScanning(false)} onReturnFocus={() => scanButton.current?.focus()} />}
     </ReviewShell>

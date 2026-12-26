@@ -67,9 +67,6 @@ export function PathSelection({ onPathSelected, onBack, initialPathId, pack, tea
           </button>
         )}
         <div className="mb-8 text-center">
-          {onBack && <p className="animate-rise-in mx-auto mb-3 inline-block rounded-full border-2 border-ink bg-cream px-3 py-1 text-sm font-bold text-ink">
-            Step 1 of 2
-          </p>}
           <h2 className="animate-rise-in font-display text-4xl text-ink md:text-5xl" style={{ animationDelay: '0.08s' }}>
             {choice ? 'Your team' : 'Pick your path'}
           </h2>

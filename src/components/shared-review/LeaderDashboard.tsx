@@ -64,48 +64,39 @@ export function LeaderDashboard({ snapshot, pack, now }: DashboardProps) {
 
       <dl className="grid grid-cols-3 gap-2 sm:gap-3">
         <Stat icon={<Users className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />} label={rows.length === 1 ? 'Team joined' : 'Teams joined'} value={rows.length} tint="#E0F3FF" />
-        <Stat icon={<Flag className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />} label={choice ? 'All categories' : 'Finished'} value={finished} tint="#E7F8D8" detail={rows.length ? `of ${rows.length}` : undefined} />
+        <Stat icon={<Flag className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />} label={choice ? 'All categories' : 'Finished'} value={finished} tint="#E7F8D8" detail={`of ${rows.length}`} />
         <Stat icon={<Camera className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />} label="Photos sent" value={snapshot.photos.length} tint="#FFF4D9" />
       </dl>
 
-      {rows.length === 0 ? (
-        <div className="mt-3 rounded-2xl border-2 border-dashed border-ink/35 bg-cream p-4 text-center">
-          <p className="font-display text-xl">No teams yet</p>
-          <p className="mt-1 text-sm font-semibold text-ink/70">Share the QR code. Teams appear here as soon as they join, and their progress fills in as they play.</p>
-        </div>
-      ) : (
-        <>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Teams">
-            {rows.map(row => <TeamCard units={units} key={row.team.id} row={row} total={total} now={now} />)}
-          </ul>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Teams">
+        {rows.map(row => <TeamCard units={units} key={row.team.id} row={row} total={total} now={now} />)}
+      </ul>
 
-          {reporting < rows.length && (
-            <p className="mt-2 flex gap-2 text-xs font-semibold leading-snug text-ink/65">
-              <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" strokeWidth={2.75} aria-hidden="true" />
-              <span>
-                {reporting === 0 ? 'No team has reported progress yet.' : `${rows.length - reporting} ${rows.length - reporting === 1 ? 'team hasn’t' : 'teams haven’t'} reported progress yet.`}
-                {' '}Progress appears when a team starts the hunt. A phone on an older version of the app may only show photos sent.
-              </span>
-            </p>
-          )}
-
-          <div className="mt-3">
-            <button
-              type="button"
-              onClick={() => setShowGrid(v => !v)}
-              aria-expanded={showGrid}
-              aria-controls={gridId}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-1 text-sm font-extrabold text-ink/80 underline underline-offset-4 hover:text-ink"
-            >
-              <ChevronDown className={`h-4 w-4 transition-transform ${showGrid ? 'rotate-180' : ''}`} strokeWidth={3} aria-hidden="true" />
-              {showGrid ? 'Hide' : 'Show'} {choice ? 'category grid' : 'clue-by-clue grid'}
-            </button>
-            <div id={gridId} hidden={!showGrid}>
-              {showGrid && <ClueGrid rows={rows} choice={choice} clues={goals.map((g,i) => ({ ...g, number: i + 1 }))} />}
-            </div>
-          </div>
-        </>
+      {reporting < rows.length && (
+        <p className="mt-2 flex gap-2 text-xs font-semibold leading-snug text-ink/65">
+          <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" strokeWidth={2.75} aria-hidden="true" />
+          <span>
+            {reporting === 0 ? 'No team has reported progress yet.' : `${rows.length - reporting} ${rows.length - reporting === 1 ? 'team hasn’t' : 'teams haven’t'} reported progress yet.`}
+            {' '}Progress appears when a team starts the hunt. A phone on an older version of the app may only show photos sent.
+          </span>
+        </p>
       )}
+
+      <div className="mt-3">
+        <button
+          type="button"
+          onClick={() => setShowGrid(v => !v)}
+          aria-expanded={showGrid}
+          aria-controls={gridId}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-1 text-sm font-extrabold text-ink/80 underline underline-offset-4 hover:text-ink"
+        >
+          <ChevronDown className={`h-4 w-4 transition-transform ${showGrid ? 'rotate-180' : ''}`} strokeWidth={3} aria-hidden="true" />
+          {showGrid ? 'Hide' : 'Show'} {choice ? 'category grid' : 'clue-by-clue grid'}
+        </button>
+        <div id={gridId} hidden={!showGrid}>
+          {showGrid && <ClueGrid rows={rows} choice={choice} clues={goals.map((g,i) => ({ ...g, number: i + 1 }))} />}
+        </div>
+      </div>
 
       <p className="mt-3 text-xs font-semibold leading-snug text-ink/60">
         Teams catch up when they reopen the app online.

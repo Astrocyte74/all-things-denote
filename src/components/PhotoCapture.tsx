@@ -12,7 +12,8 @@ interface PhotoCaptureProps {
   category: Category;
   onCaptureComplete?: (challengeId: string) => void;
   onPhotoSaved?: () => void | Promise<void>; // Callback when photo is saved to gallery
-  variant?: 'default' | 'display' | 'optional';
+  /** `display` is the clue dock's main action; `another` is its quiet form once the clue is done. */
+  variant?: 'default' | 'display' | 'another' | 'optional';
   pathId?: string;
   teamName?: string;
   /** Event/team scope, captured with the photo; absent for a local game. */
@@ -75,7 +76,7 @@ export function PhotoCapture({ challenge, category, onCaptureComplete, onPhotoSa
       await onPhotoSaved?.();
       // Focus mode already confirms with the completion stamp and photo strip.
       // A toast here would cover the camera/Next dock just as it is needed.
-      if (variant !== 'display') toast.success('Photo saved on this device', { style: { pointerEvents: 'none' } });
+      if (variant !== 'display' && variant !== 'another') toast.success('Photo saved on this device', { style: { pointerEvents: 'none' } });
     } catch (cause) {
       // The image is already committed. Never suggest re-saving it for a UI error.
       console.error('Photo saved, but refresh failed:', cause);
@@ -89,7 +90,7 @@ export function PhotoCapture({ challenge, category, onCaptureComplete, onPhotoSa
 
   const Icon = saving ? LoaderCircle : retryFile ? RotateCcw : Camera;
   return (
-    <div className="flex flex-shrink-0 flex-col items-center gap-2">
+    <div className={`flex flex-shrink-0 flex-col items-center ${variant === 'another' ? 'basis-full' : 'gap-2'}`}>
       <input
         ref={fileInputRef}
         type="file"
@@ -113,15 +114,17 @@ export function PhotoCapture({ challenge, category, onCaptureComplete, onPhotoSa
         aria-busy={saving}
         className={variant === 'display'
           ? `btn-3d btn-go inline-flex min-h-14 items-center gap-1.5 rounded-2xl px-2 py-3 min-[360px]:gap-2 min-[360px]:px-5 text-ink ${pulse && !saving && !error ? 'animate-pulse-ring' : ''}`
+          : variant === 'another' ? 'inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-extrabold text-ink underline underline-offset-4'
           : variant === 'optional' ? 'btn-3d btn-white inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 font-bold text-ink'
           : 'btn-3d btn-sky rounded-xl p-2 text-ink'}
-        aria-label={saving ? 'Saving photo' : retryFile ? 'Retry saving photo' : variant === 'optional' ? 'Take photo' : 'Take photo for this clue'}
+        aria-label={saving ? 'Saving photo' : retryFile ? 'Retry saving photo' : variant === 'optional' ? 'Take photo' : variant === 'another' ? 'Add another photo' : 'Take photo for this clue'}
       >
         <Icon className={`${variant === 'display' ? 'h-7 w-7' : 'h-5 w-5'} ${saving ? 'animate-spin' : ''}`} strokeWidth={2.5} />
+        {variant === 'another' && (saving ? 'Saving…' : retryFile ? 'Retry photo' : 'Add another photo')}
         {variant === 'optional' && (saving ? 'Saving…' : retryFile ? 'Retry photo' : 'Take photo')}
         {variant === 'display' && <span className="font-display text-lg">{saving ? 'Saving…' : retryFile ? 'Retry photo' : 'Take photo'}</span>}
       </button>
-      {saving && <span role="status" className="text-sm font-bold text-ink">Saving…</span>}
+      {saving && <span role="status" className={variant === 'another' ? 'sr-only' : 'text-sm font-bold text-ink'}>Saving…</span>}
       {error && <div role="alert" className="max-w-40 text-center text-xs font-bold text-ink">
         <p>{error}</p>
         <button disabled={saving} onClick={() => fileInputRef.current?.click()} className="min-h-11 underline">Choose another photo</button>

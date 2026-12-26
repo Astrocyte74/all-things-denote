@@ -319,7 +319,7 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
     // The Set keeps completion order, including after undo or finishing out of order.
     const lastId = Array.from(completedChallenges).at(-1);
     const lastClue = orderedChallenges.find(clue => clue.id === lastId);
-    return <><div className="fixed inset-x-0 top-0 z-50 flex items-center justify-end gap-2 bg-paper/95 px-4 pb-3 pt-[max(.75rem,env(safe-area-inset-top))]">{huntMenu}</div><FinishScreen lastClue={lastClue} teamName={teamName} onShareWithEvent={onShareWithEvent} packId={packId} huntId={huntId} pathId={selectedPathId} total={totalProgress.total}
+    return <><div className="fixed inset-x-0 top-0 z-50 flex items-center justify-end gap-2 bg-paper/95 px-4 pb-3 pt-[max(.75rem,env(safe-area-inset-top))]">{huntMenu}</div><FinishScreen eventHunt={eventHunt} lastClue={lastClue} teamName={teamName} onShareWithEvent={onShareWithEvent} packId={packId} huntId={huntId} total={totalProgress.total}
       onReview={() => { setReviewingCompleted(true); setDisplayModeChallenge(null); }}
       onPhotosChanged={handlePhotoSaved}
       galleryOpen={galleryOpen} setGalleryOpen={setGalleryOpen}
@@ -328,12 +328,48 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
 
   // ============ FOCUS MODE (one challenge at a time) ============
   if (displayModeChallenge) {
-    const { category, challengeIndex, allChallenges, flatIndex } = displayModeChallenge;
+    const { category, challengeIndex, flatIndex } = displayModeChallenge;
     const challenge = category.challenges[challengeIndex];
     const isCompleted = completedChallenges.has(challenge.id);
     const showAnalogies = shouldShowAnalogies() || isCompleted;
     const theme = getCategoryTheme(category.id);
     const shots = challengePhotos[challenge.id] ?? [];
+
+    const previousButton = (
+      <button key="previous" onClick={() => navigateDisplayMode('prev')} disabled={flatIndex === 0} className="btn-3d btn-white flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-ink" aria-label="Previous clue">
+        <ChevronLeft className="h-6 w-6" strokeWidth={3} />
+      </button>
+    );
+    const camera = (
+      <PhotoCapture teamName={teamName} key={`photo-${challenge.id}`} pathId={selectedPathId}
+        challenge={challenge} category={category} onCaptureComplete={markChallengeComplete}
+        onPhotoSaved={handlePhotoSaved} packId={packId} huntId={huntId}
+        variant={isCompleted ? 'another' : 'display'} pulse={!isCompleted}
+      />
+    );
+    const nextName = nextUnfinished ? `Next unfinished clue: ${nextUnfinished.title}` : 'Next clue';
+    const nextButton = !isCompleted ? (
+      <button key="next" onClick={() => navigateDisplayMode('next')} disabled={nextIndex < 0} aria-label={nextName}
+        className={`btn-3d btn-white flex h-12 shrink-0 items-center justify-center rounded-2xl text-ink ${nextUnfinished ? 'w-[5.75rem] gap-0.5 px-1' : 'w-12'}`}>
+        {nextUnfinished && <span className="text-xs font-extrabold leading-tight">Next unfinished</span>}
+        <ChevronRight className={`shrink-0 ${nextUnfinished ? 'h-4 w-4' : 'h-6 w-6'}`} strokeWidth={3} />
+      </button>
+    ) : (
+      <button key="next" onClick={() => allComplete ? setReviewingCompleted(false) : navigateDisplayMode('next')}
+        aria-label={allComplete ? undefined : nextName}
+        className="btn-3d btn-go flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl px-3 font-display text-xl text-ink">
+        {allComplete ? 'See your results' : nextUnfinished ? 'Next unfinished' : 'Next clue'}
+        <ChevronRight className="h-6 w-6 shrink-0" strokeWidth={3} aria-hidden="true" />
+      </button>
+    );
+    const markDone = (
+      <div key="done" className="flex basis-full justify-center">
+        <button onClick={() => toggleChallenge(challenge.id)} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-extrabold text-ink underline underline-offset-4">
+          <span className="h-4 w-4 rounded-full border-[3px] border-current" aria-hidden="true" />
+          Mark as done
+        </button>
+      </div>
+    );
 
     return (
       <>
@@ -346,7 +382,7 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
         <header className="mx-auto flex w-full max-w-2xl flex-shrink-0 items-center gap-3 px-4 pb-2 pt-[max(.75rem,env(safe-area-inset-top))]">
           <div className="min-w-0 flex-1" role="status" aria-label={`${totalProgress.completed} of ${totalProgress.total} clues done`}>
             <p className="truncate font-display text-lg text-ink">{category.title}</p>
-            <p className="text-xs font-bold text-ink/65"><span role="progressbar" aria-label="Hunt progress" aria-valuemin={0} aria-valuemax={totalProgress.total} aria-valuenow={totalProgress.completed}>{totalProgress.completed} of {totalProgress.total} found</span> · Path {selectedPathId}</p>
+            <p className="text-xs font-bold text-ink/65"><span role="progressbar" aria-label="Hunt progress" aria-valuemin={0} aria-valuemax={totalProgress.total} aria-valuenow={totalProgress.completed}>{totalProgress.completed} of {totalProgress.total} found</span></p>
           </div>
           {huntMenu}
         </header>
@@ -360,16 +396,7 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
           <div className="flat-card relative my-auto w-full max-w-2xl px-4 pb-4 pt-4 md:px-8 md:pb-6">
             <ConfettiBurst burstKey={burstKey} />
 
-            {/* Challenge number: a sticker stuck on the card corner */}
-            <span
-              className="absolute -left-1 -top-3 flex h-10 min-w-10 rotate-[-8deg] items-center justify-center rounded-xl border-2 border-ink px-1 font-display text-lg"
-              style={{ backgroundColor: theme.main, color: readableTextOn(theme.main), boxShadow: '3px 3px 0 0 #2E2459' }}
-              aria-label={`Clue #${challenge.number}`}
-            >
-              #{challenge.number}
-            </span>
-
-            <div className="flex items-center justify-center gap-3 pl-5">
+            <div className="flex items-center justify-center gap-3">
               <StickerArt name={theme.art} emoji={theme.emoji} alt="" className="h-12 w-12 flex-shrink-0" emojiSize="2.75rem" />
               <h3 className="font-display text-2xl leading-tight text-ink md:text-3xl">{challenge.title}</h3>
             </div>
@@ -385,35 +412,24 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
 
             {!isCompleted && !galleryOpen && <ClueHelp challenge={challenge} />}
 
-            {/* Completion. The camera in the bottom bar is the main action (taking a photo
-                completes the challenge), so "Mark as done" stays a quiet fallback. */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-              {isCompleted ? (
-                <>
-                  <span
-                    role="status"
-                    className="animate-stamp-in inline-flex items-center gap-2 rounded-full border-2 border-ink bg-sun px-3 py-1 font-display text-base text-ink"
-                  >
-                    <Check className="h-5 w-5" strokeWidth={3.5} />
-                    Nailed it!
-                  </span>
-                  <button
-                    onClick={() => toggleChallenge(challenge.id)}
-                    className="min-h-11 rounded-full px-4 text-sm font-extrabold text-ink/70 underline underline-offset-4 hover:text-ink"
-                  >
-                    Undo
-                  </button>
-                </>
-              ) : (
+            {/* The dock holds the actions; the card only confirms them. */}
+            {isCompleted && (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                <span
+                  role="status"
+                  className="animate-stamp-in inline-flex items-center gap-2 rounded-full border-2 border-ink bg-sun px-3 py-1 font-display text-base text-ink"
+                >
+                  <Check className="h-5 w-5" strokeWidth={3.5} />
+                  Nailed it!
+                </span>
                 <button
                   onClick={() => toggleChallenge(challenge.id)}
-                  className="btn-3d btn-white inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2.5 font-display text-base tracking-wide text-ink"
+                  className="min-h-11 rounded-full px-4 text-sm font-extrabold text-ink/70 underline underline-offset-4 hover:text-ink"
                 >
-                  <span className="h-4 w-4 rounded-full border-[3px] border-current" />
-                  Mark as done
+                  Undo
                 </button>
-              )}
-            </div>
+              </div>
+            )}
 
             {/* Gospel connection */}
             {showAnalogies ? (
@@ -479,30 +495,18 @@ export function Categories({ isVisible, selectedPathId, pathOrder, onAllComplete
             {/* First-run hint only: gone as soon as the team finishes one challenge */}
             {totalProgress.completed === 0 && (
               <p className="mt-3 text-center text-xs font-semibold text-ink/70">
-                Tap the camera to take a photo; that counts as done. Swipe to move between clues.
+                Taking a photo finishes the clue. No photo? Tap “Mark as done.”
               </p>
             )}
           </div>
         </div>
 
-        {/* One compact navigation dock. The camera stays reachable while reading. */}
-        <nav aria-label="Clue navigation" className="flex-shrink-0 border-t-2 border-ink bg-cream px-4 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2">
-          <div className="mx-auto flex max-w-2xl items-center justify-between gap-1 min-[360px]:gap-3">
-            <button onClick={() => navigateDisplayMode('prev')} disabled={flatIndex === 0} className="btn-3d btn-white flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-ink" aria-label="Previous clue">
-              <ChevronLeft className="h-6 w-6" strokeWidth={3} />
-            </button>
-            <PhotoCapture teamName={teamName} key={challenge.id} pathId={selectedPathId}
-              challenge={challenge} category={category} onCaptureComplete={markChallengeComplete}
-              onPhotoSaved={handlePhotoSaved} packId={packId} huntId={huntId} variant="display" pulse={!isCompleted}
-            />
-            <button onClick={() => navigateDisplayMode('next')} disabled={nextIndex < 0} className={`btn-3d ${isCompleted ? 'btn-sky' : 'btn-white'} flex h-12 ${nextUnfinished ? 'w-[5.75rem] shrink-0 px-1' : 'w-12'} flex-col items-center justify-center rounded-2xl text-ink`} aria-label={nextUnfinished ? `Next unfinished clue, #${nextUnfinished.number}` : 'Next clue'}>
-              {nextUnfinished ? <>
-                <span className="text-[11px] font-extrabold leading-tight">Next unfinished</span>
-                <span className="inline-flex items-center text-sm font-extrabold">#{nextUnfinished.number}<ChevronRight className="h-4 w-4" strokeWidth={3} /></span>
-              </> : <ChevronRight className="h-6 w-6" strokeWidth={3} />}
-            </button>
+        {/* One dock, one main action: the camera until the clue is done, then the next clue.
+            Keys let the camera move between rows without remounting, so a save in progress finishes. */}
+        <nav aria-label="Clue navigation" className="flex-shrink-0 border-t-2 border-ink bg-cream px-4 pb-[max(.25rem,env(safe-area-inset-bottom))] pt-2">
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-2 min-[360px]:gap-x-3">
+            {isCompleted ? [previousButton, nextButton, camera] : [previousButton, camera, nextButton, markDone]}
           </div>
-          <p className="mt-1.5 text-center text-[11px] font-bold text-ink/65">Step {flatIndex + 1} of {allChallenges.length}</p>
         </nav>
       </div>
 

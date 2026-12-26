@@ -62,6 +62,8 @@ function App() {
   const [progress, setProgress] = useState({ completed: 0, total: 0 });
   const [pathSelectionOpen, setPathSelectionOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<string | null>(null);
+  // Leaving a game's page returns to the list of games, not a closed section.
+  const [showGames, setShowGames] = useState(false);
   const rulesRef = useRef<HTMLDivElement>(null);
   // Shared review lives in the URL hash (private links + QR open it directly).
   // It overlays the app; hunt state underneath is untouched.
@@ -188,9 +190,14 @@ function App() {
     else openReviewHome(pack.id);
   };
 
+  /** One team goes straight to the rules; the first path is picked for them. */
   const handleStart = () => {
-    // Always start at Step 1 (path selection). A previously chosen path is
-    // pre-selected there so the user can confirm it or pick a different one.
+    setAppState('rules');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  /** Optional setup for several teams: a different path and name for each. */
+  const handleChoosePath = () => {
     setAppState('path-selection');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
@@ -220,19 +227,21 @@ function App() {
   };
 
   const handleStartHunt = () => {
+    if (!selectedPath) setSelectedPathId(pack.paths[0].id);
     setStartedByPack(prev => ({ ...prev, [huntId ?? pack.id]: true }));
     setAppState('hunt');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const handleBackToLanding = () => {
+    setShowGames(appState === 'game');
     setAppState('library');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
-  const handleBackToPathSelection = () => {
+  const handleBackToGame = () => {
     if (activeEvent) { returnToEvent(); return; }
-    setAppState('path-selection');
+    setAppState('game');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
@@ -254,7 +263,7 @@ function App() {
       setActivePackId(id);
       setGalleryOpen(false);
       setPathSelectionOpen(false);
-      setAppState(scope ? 'rules' : 'path-selection');
+      setAppState('rules');
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
   };
@@ -289,8 +298,8 @@ function App() {
           </ul>
         </details>
       )}
-      {appState === 'library' && <GameLibrary packs={PACKS} summaries={summaries} onSelect={handlePickPack} onResume={handleResumePack} onReset={setResetTarget} onOpenSharedReview={intent => openReviewHome(undefined, intent)} />}
-      {appState === 'game' && <Header hunt={activeEvent} pack={pack} onBack={handleBackToLanding} onStart={handleStart} onContinue={canResume ? handleStartHunt : undefined} />}
+      {appState === 'library' && <GameLibrary showGames={showGames} packs={PACKS} summaries={summaries} onSelect={handlePickPack} onResume={handleResumePack} onReset={setResetTarget} onOpenSharedReview={intent => openReviewHome(undefined, intent)} />}
+      {appState === 'game' && <Header hunt={activeEvent} pack={pack} onBack={handleBackToLanding} onStart={handleStart} onSetUpTeams={handleChoosePath} onContinue={canResume ? handleStartHunt : undefined} />}
 
       {/* Path Selection */}
       {appState === 'path-selection' && (
@@ -319,7 +328,7 @@ function App() {
 
       {appState === 'rules' && (
         <div ref={rulesRef}>
-          <Rules choice={choice} hunt={activeEvent} startLocation={selectedPath?.startLocation} isVisible={true} collapsed={false} onChangePath={activeEvent || choice ? undefined : handleChangePath} currentPathId={selectedPathId || 'A'} onBack={activeEvent ? undefined : handleBackToPathSelection} onStart={handleStartHunt} rules={pack.rules} />
+          <Rules choice={choice} hunt={activeEvent} startLocation={(selectedPath ?? pack.paths[0]).startLocation} isVisible={true} collapsed={false} onChangePath={activeEvent || choice ? undefined : handleChangePath} currentPathId={selectedPath?.id} onBack={activeEvent ? undefined : handleBackToGame} onStart={handleStartHunt} rules={pack.rules} />
         </div>
       )}
 
@@ -358,7 +367,7 @@ function App() {
           <BonusSection isVisible={true} isUnlocked={bonusUnlocked} total={progress.total} bonusItems={pack.bonusItems} />
           <Footer pack={pack} />
           {/* Collapsed rules at bottom during hunt */}
-          <Rules hunt={activeEvent} isVisible={false} collapsed={true} onChangePath={activeEvent || choice ? undefined : handleChangePath} currentPathId={selectedPathId || 'A'} onBack={activeEvent ? undefined : handleBackToPathSelection} rules={pack.rules} />
+          <Rules hunt={activeEvent} isVisible={false} collapsed={true} onChangePath={activeEvent || choice ? undefined : handleChangePath} currentPathId={selectedPathId || 'A'} rules={pack.rules} />
 
           </>}
 

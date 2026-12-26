@@ -23,7 +23,7 @@ const ruleMeta: Record<string, { icon: React.ReactNode; color: string }> = {
   'rule-3': { icon: <Heart className="h-5 w-5" strokeWidth={2.5} />, color: '#FF6B6B' },
 };
 
-export function Rules({ choice, hunt, collapsed = false, onChangePath, currentPathId = 'A', startLocation, onBack, onStart, rules }: RulesProps) {
+export function Rules({ choice, hunt, collapsed = false, onChangePath, currentPathId, startLocation, onBack, onStart, rules }: RulesProps) {
   const [isExpandedState, setIsExpandedState] = useState(!collapsed);
   const isExpanded = collapsed ? isExpandedState : true;
 
@@ -48,11 +48,6 @@ export function Rules({ choice, hunt, collapsed = false, onChangePath, currentPa
           </button>
         )}
         <div className="mb-5 text-center">
-          {!collapsed && !hunt && (
-            <p className="mx-auto mb-3 inline-block rounded-full border-2 border-ink bg-cream px-3 py-1 text-sm font-bold text-ink">
-              Step 2 of 2
-            </p>
-          )}
           <div className="flex items-center justify-center gap-3">
             <h2 className="font-display text-4xl text-ink md:text-5xl">How to play</h2>
             {collapsed && (
@@ -63,7 +58,7 @@ export function Rules({ choice, hunt, collapsed = false, onChangePath, currentPa
           </div>
           {startLocation ? (
             <p className="mt-3 inline-flex items-center gap-2 rounded-2xl border-2 border-ink bg-grape-soft px-3 py-2 font-extrabold text-ink">
-              <Map className="h-5 w-5 shrink-0" aria-hidden="true" /> Path {currentPathId} · Start in {startLocation}
+              <Map className="h-5 w-5 shrink-0" aria-hidden="true" /> {currentPathId && `Path ${currentPathId} · `}Start in {startLocation}
             </p>
           ) : (
             <p className="mt-2 text-sm font-semibold text-ink/80">{choice ? 'One activity per category. Take your time together.' : hunt ? 'Stay together. Take turns with the phone and ask before photographing people.' : 'Snap photos, talk it over, and explore together.'}</p>
@@ -95,11 +90,11 @@ export function Rules({ choice, hunt, collapsed = false, onChangePath, currentPa
             <div className="flex items-center gap-2 text-ink">
               <Map className="h-5 w-5 shrink-0" />
               <div>
-                <p className="font-extrabold">Your team: Path {currentPathId}</p>
-                <p className="text-xs font-semibold text-ink/70">Each team picks a different path.</p>
+                <p className="font-extrabold">{currentPathId ? `Your team: Path ${currentPathId}` : 'Playing with several teams?'}</p>
+                <p className="text-xs font-semibold text-ink/70">Give each team a different path so you spread out.</p>
               </div>
             </div>
-            <button onClick={onChangePath} aria-label="Change Path" className="min-h-11 rounded-xl px-2 text-sm font-extrabold text-ink underline underline-offset-4 hover:bg-white/60">Change</button>
+            <button onClick={onChangePath} aria-label={currentPathId ? 'Change path' : undefined} className="min-h-11 shrink-0 rounded-xl px-2 text-sm font-extrabold text-ink underline underline-offset-4 hover:bg-white/60">{currentPathId ? 'Change' : 'Choose a path'}</button>
           </div>
         )}
 
@@ -116,7 +111,7 @@ export function Rules({ choice, hunt, collapsed = false, onChangePath, currentPa
         <div className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper/95 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm">
           <div className="mx-auto max-w-md">
             <button onClick={onStart} className="btn-3d btn-go flex w-full items-center justify-center gap-2 rounded-full px-5 py-4 font-display text-xl tracking-wide text-ink">
-              {choice ? 'Choose activities' : `Start the hunt on Path ${currentPathId}`} <ArrowRight className="h-5 w-5 shrink-0" strokeWidth={3} />
+              {choice ? 'Choose activities' : hunt ? `Start the hunt on Path ${currentPathId}` : 'Start the hunt'} <ArrowRight className="h-5 w-5 shrink-0" strokeWidth={3} />
             </button>
           </div>
         </div>

@@ -56,7 +56,7 @@ the chosen activities, including those completed without photos.
 
 ## Hosting the Christmas Store Hunt
 
-Choose **Christmas** for a large store with clothing, groceries, kitchenware, toys,
+Choose **Christmas Store Hunt** for a large store with clothing, groceries, kitchenware, toys,
 cards or gift wrap, and cleaning supplies. Check with the store about group visits
 and photography. Set a meeting place and return time before teams head out.
 
@@ -88,13 +88,19 @@ Gallery and sharing close back onto that clue. The checklist is an optional way
 to browse all clues, with a fixed **Back to current clue** button that restores
 the exact clue you left, even if it is already complete.
 
+On one device, **Let’s play** goes to the rules and then the first clue, using
+Path A. **Playing with several teams?** sets a team name and a different path for
+each device.
+
 **Need a hint?** offers an example or a way to adapt the clue. Freeze Frames
 offers **Need a story idea?** instead. These suggestions stay off the leader’s
 presentation. Completing a clue reveals its discussion question. The finish
 screen includes the last clue the team completed, even if they went back to it.
 
-The card badge identifies the clue (for example **#12**), while **Step 1 of 12**
-shows its position on the team's path. At the last step, **Next unfinished**
+**0 of 12 found** is the only count on the clue screen; clue numbers appear in
+the checklist and leader view. The green button is **Take photo** until the clue is
+done, then **Next clue**, with **Add another photo** below it. **Mark as done**
+stays in the bottom bar. At the last step, **Next unfinished**
 returns to the first skipped clue. From there, the forward button and left swipe
 visit the remaining unfinished clues in path order, even after a refresh. Taking a photo confirms
 completion on the card without a success toast covering the bottom controls.
@@ -134,7 +140,7 @@ Leader and Team links are saved separately, so removing one leaves the other in 
    four seconds while visible. If two teams claim a name at once, one keeps
    it and the other gets fresh choices. Unused names from the game appear
    when a leader's selected list runs out.
-3. **Join & start hunt** opens the instructions with the event's game and the
+3. **Join & start hunt** stays at the bottom of the screen and opens the instructions with the event's game and the
    assigned team name/path. Paths are balanced automatically across A–F. Reopening
    **Open team hunt** resumes saved progress. There is no path-picker step for joining.
 4. **Menu → Photo sharing** controls auto-send. **Event & photos**
@@ -143,8 +149,10 @@ Leader and Team links are saved separately, so removing one leaves the other in 
    removed photo individually to include it. A different browser with no saved
    sharing preference starts in manual mode.
 5. The leader opens the separate private **leader link** on a phone or laptop
-   to see **Team progress** and compare photos one clue at a time. **Present**
-   opens the larger discussion view. Use **Leader tools** to close uploads, download
+   to see **Team progress** and compare photos one clue at a time. The page starts with
+   the invite code, shows team progress once teams join, and puts **Present photos**
+   at the top when every team is done. **Preview the clues** is available before
+   anyone joins. **Present** opens the larger discussion view. Use **Leader tools** to close uploads, download
    a ZIP or delete the event. **Reopen uploads** appears beside **Uploads closed**
    on the dashboard. Before closing uploads, check for reported waiting photos
    and ask each team to check **Photo sharing** on the finish screen. Leave

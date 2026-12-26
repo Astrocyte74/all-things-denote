@@ -180,7 +180,7 @@ test('Christmas offers five ready-to-use names and an extra team can still join'
   await submitJoin(page).click();
   await expect(page.getByText('Path F · Start in Cleaning supplies')).toBeVisible();
   await button('Start the hunt on Path F').click();
-  await expect(page.getByLabel('Clue #11', {exact:true})).toBeVisible();
+  await expect(page.locator('h3')).toHaveText(getPackById('christmas').categories[5].challenges[0].title);
   await expect(page.getByText('Cleaning supplies', {exact:true})).toBeVisible();
   const teams=(await state(page,event)).teams;
   expect(new Set(teams.map((t:{name:string})=>t.name)).size).toBe(6);

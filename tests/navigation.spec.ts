@@ -72,16 +72,15 @@ for (const pathId of ['A', 'B', 'D']) {
       localStorage.setItem('completedChallenges:scripture-detectives', JSON.stringify(completed));
     }, { pathId, lastId: last.id, completed: route.filter(clue => clue.id !== skipped.id && clue.id !== otherSkipped.id && clue.id !== last.id).map(clue => clue.id) });
     await page.reload(); await page.setViewportSize({ width: 320, height: 568 });
-    await expect(page.getByLabel(`Clue #${last.number}`, { exact: true })).toHaveText(`#${last.number}`);
-    await expect(page.getByText('Step 12 of 12', { exact: true })).toBeVisible();
+    await expect(page.locator('h3')).toHaveText(last.title);
     await page.getByLabel('Take photo', { exact: true }).setInputFiles({ name: 'clue.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="gold"/></svg>') });
     await expect(page.getByText('Nailed it!', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Photo 1', exact: true })).toBeAttached();
     await expect(page.getByText('Photo saved on this device', { exact: true })).toHaveCount(0);
-    const next = page.getByRole('button', { name: `Next unfinished clue, #${skipped.number}`, exact: true });
+    const next = page.getByRole('button', { name: `Next unfinished clue: ${skipped.title}`, exact: true });
     await expect(next).toBeEnabled(); await expect(next).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    for (const control of [page.getByRole('button', { name: 'Previous clue', exact: true }), page.getByRole('button', { name: 'Take photo for this clue', exact: true }), next]) {
+    for (const control of [page.getByRole('button', { name: 'Previous clue', exact: true }), page.getByRole('button', { name: 'Add another photo', exact: true }), next]) {
       await expect(control).toBeInViewport({ ratio: 1 });
       expect((await control.boundingBox())!.width).toBeGreaterThanOrEqual(44);
     }
@@ -91,11 +90,10 @@ for (const pathId of ['A', 'B', 'D']) {
       await page.getByTestId('clue-scroll').dispatchEvent('touchstart', { touches: [{ identifier: 1, target, clientX: 270, clientY: 300 }] });
       await page.getByTestId('clue-scroll').dispatchEvent('touchend', { changedTouches: [{ identifier: 1, target, clientX: 80, clientY: 300 }] });
     } else await next.click();
-    await expect(page.getByLabel(`Clue #${skipped.number}`, { exact: true })).toBeVisible();
-    await expect(page.getByText('Step 2 of 12', { exact: true })).toBeVisible();
+    await expect(page.locator('h3')).toHaveText(skipped.title);
     await page.reload(); await expect(page.locator('h3')).toHaveText(skipped.title);
     await page.getByRole('button', { name: 'Mark as done', exact: true }).click();
-    const nextSkipped = page.getByRole('button', { name: `Next unfinished clue, #${otherSkipped.number}`, exact: true });
+    const nextSkipped = page.getByRole('button', { name: `Next unfinished clue: ${otherSkipped.title}`, exact: true });
     await expect(nextSkipped).toContainText('Next unfinished');
     await nextSkipped.click();
     await expect(page.locator('h3')).toHaveText(otherSkipped.title);

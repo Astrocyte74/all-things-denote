@@ -1,7 +1,7 @@
 import { defineThemePack } from './defineThemePack';
 
 export const christmasPack = defineThemePack({
-  id: 'christmas', title: 'Christmas',
+  id: 'christmas', title: 'Christmas Store Hunt',
   tagline: 'Find the Christmas story in the aisles',
   setting: 'the store', locationLabel: 'At a large store',
   mascotArt: '', mascotEmoji: '🎄', mascotAlt: 'A Christmas tree topped with a star',

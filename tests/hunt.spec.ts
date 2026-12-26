@@ -60,10 +60,11 @@ test('first-time setup and pre-existing hunts both support Continue', async ({ p
   await page.goto('./');
   await page.getByRole('button', { name: /Play on this device/ }).click();
   await page.getByRole('button', { name: 'Scavenger Hunt', exact: true }).click();
+  // One team never has to choose a path: pick a game, read the rules, play.
+  await page.getByRole('button', { name: 'Let’s play', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'How to play' })).toBeVisible();
   await page.getByRole('button', { name: 'Start the hunt', exact: true }).click();
-  await page.getByRole('button', { name: /Path A/ }).first().click();
-  await page.getByRole('button', { name: /Let's go on Path A/ }).click();
-  await page.getByRole('button', { name: 'Start the hunt on Path A' }).click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pathByPack')!))).toEqual({ scavenger: 'A' });
   await expect(page.getByRole('button', { name: 'Take photo for this clue' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Take photo for this clue' })).toBeVisible();
@@ -227,7 +228,7 @@ test('finish screen exports every photo for this pack, with unique labeled JPEGs
 test('complete hunt without photos still offers review and discussion', async ({ page }) => {
   await start(page, ids);
   await expect(page.getByRole('heading', { name: 'Hunt complete!' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save all photos', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Save all photos', exact: true })).toHaveCount(0);
   await expect(page.getByText('You completed the hunt without photos.', { exact: false })).toBeVisible();
 });
 
@@ -260,8 +261,7 @@ test('reset keeps photos; start fresh deletes only the active pack', async ({ pa
   await page.getByRole('button', { name: /^Reset progress/ }).click();
   expect(await photoCount(page)).toBe(1);
   expect(await page.evaluate(() => localStorage.getItem('completedChallenges:scavenger'))).toBeNull();
-  await page.getByRole('button', { name: /Let's go on Path A/ }).click();
-  await page.getByRole('button', { name: 'Start the hunt on Path A' }).click();
+  await page.getByRole('button', { name: 'Start the hunt', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Take photo for this clue' })).toBeVisible();
   await openChecklist(page);
   await page.evaluate(({ other }) => new Promise<void>(resolve => {

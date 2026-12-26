@@ -17,15 +17,15 @@ async function storedPhotos(page: Page): Promise<StoredPhoto[]> {
 async function capture(page: Page, color: string, name: string) {
   await page.goto('./');
   await page.getByRole('button', { name: /Play on this device/ }).click();
-  await page.getByRole('button', { name:'Christmas', exact:true }).click();
-  await page.getByRole('button', { name:'Start the hunt', exact:true }).click();
+  await page.getByRole('button', { name:'Christmas Store Hunt', exact:true }).click();
+  await page.getByRole('button', { name:'Playing with several teams?', exact:true }).click();
   await page.getByRole('textbox', { name:/Team name/ }).fill(name);
   await page.getByRole('button', { name:/Path A/ }).first().click();
   await page.getByRole('button', { name:"Let's go on Path A" }).click();
-  await page.getByRole('button', { name:'Start the hunt on Path A' }).click();
+  await page.getByRole('button', { name:'Start the hunt', exact:true }).click();
   await page.locator('input[type=file]').setInputFiles({ name:'scene.svg', mimeType:'image/svg+xml', buffer:Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480"><rect width="720" height="480" fill="${color}"/><circle cx="550" cy="100" r="64" fill="#ffeaa0"/><path d="M0 480V350L180 180L390 480M240 480L490 230L720 480" fill="#5d8a72"/></svg>`) });
   await expect.poll(async () => (await storedPhotos(page)).length).toBe(1);
-  await expect(page.getByRole('button',{name:'Take photo for this clue',exact:true})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'Add another photo',exact:true})).toBeEnabled();
   await openHuntMenu(page);await expect(page.getByRole('menuitem',{name:'Photo gallery',exact:true})).toContainText('1');await page.keyboard.press('Escape');
 }
 async function makeLeader(browser: Browser, baseURL: string, title: string, gameName = /Christmas story/) {
@@ -81,6 +81,10 @@ test('presenting a freeze frame keeps team story ideas out of the guessing round
   const scenes = pack.categories.flatMap(category => category.challenges);
   const { context, page } = await makeLeader(browser, baseURL!, 'Guess the story', /Scripture Freeze Frames/);
   try {
+    // Before anyone joins, the page is only the invite; leaders can still look through the clues.
+    await expect(page.getByText('Waiting for teams', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Team progress' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Preview the clues', exact: true }).click();
     await page.getByRole('button', { name: 'Present', exact: true }).click();
     for (const scene of scenes) {
       const stage = page.getByRole('dialog', { name: `Presenting clue ${scene.number}`, exact: true });
@@ -252,7 +256,7 @@ test('teams delete single or all cloud copies, including from another device aft
   await capture(page,'#c5e7d7','Cloud cleanup');
   for (const color of ['gold','plum']) {
     await page.locator('input[type=file]').setInputFiles({name:'extra.svg',mimeType:'image/svg+xml',buffer:Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="480"><rect width="320" height="480" fill="${color}"/></svg>`)});
-    await expect(page.getByRole('button',{name:'Take photo for this clue',exact:true})).toBeEnabled();
+    await expect(page.getByRole('button',{name:'Add another photo',exact:true})).toBeEnabled();
   }
   await expect.poll(async()=>(await storedPhotos(page)).length).toBe(3);
   const originals = await storedPhotos(page);
@@ -287,7 +291,7 @@ test('teams delete single or all cloud copies, including from another device aft
   const remoteContext = await browser.newContext({baseURL,viewport:{width:390,height:844}});
   const remote = await remoteContext.newPage();
   await remote.goto(teamLink);
-  await expect(remote.getByText(/No Christmas photos on this phone yet/)).toBeVisible();
+  await expect(remote.getByText(/No Christmas Store Hunt photos on this phone yet/)).toBeVisible();
   const cloud = remote.getByRole('region',{name:'Your uploaded photos'});
   await cloud.getByText('View uploaded photos',{exact:true}).click();
   await expect(cloud.locator('img')).toHaveCount(2);
@@ -333,7 +337,7 @@ test('joining sets up an isolated team hunt and returns directly to its event', 
   const teamLink = page.url();
   const team = (await snapshot(page)).team;
   const eventId = new URL(teamLink).hash.match(/event=([^&]+)/)![1];
-  await expect(page.getByRole('region', {name:'Your event hunt'})).toContainText('Christmas · Scripture Scouts · Path A');
+  await expect(page.getByRole('region', {name:'Your event hunt'})).toContainText('Christmas Store Hunt · Scripture Scouts · Path A');
   await page.getByRole('button', {name:'Open team hunt',exact:true}).click();
   await expect(page.getByRole('textbox', {name:/Team name/})).toHaveCount(0);
   await page.getByRole('button', {name:'Start the hunt on Path A',exact:true}).click();
@@ -388,7 +392,7 @@ test('joining sets up an isolated team hunt and returns directly to its event', 
   await openMoreOptions(page);
   await page.getByRole('menuitem', {name:'Back to home'}).click();await page.getByRole('button',{name:'Go to home',exact:true}).click();
   // Opening a local game must not make the saved event hunt disappear.
-  await page.getByRole('button', {name:'Christmas',exact:true}).click();
+  await page.getByRole('button', {name:'Christmas Store Hunt',exact:true}).click();
   await page.getByRole('button', {name:'All games',exact:true}).click();
   await page.getByText('Saved team hunts on this device (2)', {exact:true}).click();
   await page.getByRole('button', {name:'Continue Scripture Scouts',exact:true}).click();

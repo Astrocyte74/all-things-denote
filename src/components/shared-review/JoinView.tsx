@@ -234,7 +234,7 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
 
   return (
     <div className="mx-auto max-w-xl">
-      <div className="sticker-card overflow-hidden">
+      <div className="sticker-card overflow-clip">
         <div className="flex items-center gap-3 border-b-2 border-ink p-4 sm:p-5" style={{ backgroundColor: pack.library.soft }}>
           <PackBadge pack={pack} size="sm" />
           <div className="min-w-0 flex-1">
@@ -369,26 +369,32 @@ export function JoinView({ access, snapshot: initial, onJoined }: { access: Even
                   </div>
                   <AutoSendSwitch checked={autoSend} onChange={setAutoSendChoice} disabled={busy} labelledBy={ids.autoLabel} describedBy={ids.autoHint} />
                 </div>
-                <p id={ids.autoHint} className="mt-2 text-sm font-semibold leading-snug text-ink/70">
-                  {autoSend
-                    ? 'Your leader gets new photos while the app is open. Retakes and deletions sync too. Uses mobile data.'
-                    : 'Choose photos to send later.'}
-                  {' '}You can change this during the hunt.
+                <p id={ids.autoHint} className="mt-1 text-sm font-semibold leading-snug text-ink/70">
+                  {autoSend ? 'Photos go to your leader automatically. Uses mobile data.' : 'You choose which photos to send later.'}
                 </p>
+                <details className="text-sm font-semibold leading-snug text-ink/75">
+                  <summary className="min-h-11 cursor-pointer py-3 font-extrabold text-ink">What your leader sees</summary>
+                  <ul className="list-disc space-y-1 pb-1 pl-5">
+                    <li>{pack.playMode === 'choice' ? 'Which activities you finish, when you’re online.' : 'Your clue progress, when you’re online.'}</li>
+                    {autoSend && <li>New photos, while the app is open. Retakes and deletions update your leader’s copy too.</li>}
+                    <li>You can change photo sharing any time during the hunt.</li>
+                  </ul>
+                </details>
               </div>
 
-              <p className="mt-3 text-sm font-semibold leading-snug text-ink/80">{pack.playMode === 'choice' ? 'Choose together in any order. Your leader sees which activities you finish when you’re online.' : 'We’ll assign your path. Your leader sees your clue progress when you’re online.'}</p>
-
+              {/* Always in reach: the names and sharing choices scroll behind it. */}
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 rounded-b-3xl border-t-2 border-ink bg-cream px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-5 sm:-mb-5 sm:px-5">
               <button
                 type="button"
                 onClick={() => void join()}
                 disabled={busy}
-                className="btn-3d btn-go mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 font-display text-xl tracking-wide text-ink"
+                className="btn-3d btn-go inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 font-display text-xl tracking-wide text-ink"
               >
                 {busy && <Loader2 className="h-5 w-5 animate-spin" strokeWidth={3} aria-hidden="true" />}
                 <span className="min-w-0 truncate">{buttonLabel}</span>
                 {!busy && <ArrowRight className="h-5 w-5 flex-shrink-0" strokeWidth={3} aria-hidden="true" />}
               </button>
+              </div>
             </div>
           )}
         </div>

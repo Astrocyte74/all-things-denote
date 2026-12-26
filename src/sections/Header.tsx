@@ -10,6 +10,8 @@ interface HeaderProps {
   hunt?: EventHunt | null;
   pack: GamePack;
   onStart: () => void;
+  /** Optional setup when several teams play: team name and path. */
+  onSetUpTeams: () => void;
   onContinue?: () => void;
   onBack: () => void;
 }
@@ -31,7 +33,7 @@ const decorSlots = [
   { position: 'bottom-[16%] left-[9%]', tilt: '6deg', anim: 'animate-bob' },
 ];
 
-export function Header({ hunt, pack, onStart, onContinue, onBack }: HeaderProps) {
+export function Header({ hunt, pack, onStart, onSetUpTeams, onContinue, onBack }: HeaderProps) {
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [titleLine1, titleLine2] = splitTitle(pack.title);
 
@@ -92,11 +94,13 @@ export function Header({ hunt, pack, onStart, onContinue, onBack }: HeaderProps)
           className="btn-3d btn-go animate-rise-in mt-6 inline-flex items-center gap-3 rounded-full px-8 py-4 font-display text-2xl tracking-wide text-ink"
           style={{ animationDelay: '0.3s' }}
         >
-          {onContinue ? 'Continue your hunt' : 'Start the hunt'}
+          {onContinue ? 'Continue your hunt' : 'Let’s play'}
           <ArrowRight className="h-6 w-6" strokeWidth={3} />
         </button>
-        {onContinue && <button onClick={onStart} className="mt-2 min-h-11 px-4 font-bold text-ink underline">{pack.playMode === 'choice' ? 'Review team and rules' : 'Review path and rules'}</button>}
-        <p className="mt-3 text-sm font-semibold text-ink/70">
+        <button onClick={onSetUpTeams} className="mt-2 min-h-11 px-4 font-bold text-ink underline underline-offset-4">
+          {pack.playMode === 'choice' ? (onContinue ? 'Review team and rules' : 'Add a team name') : (onContinue ? 'Review path and rules' : 'Playing with several teams?')}
+        </button>
+        <p className="mt-1 text-sm font-semibold text-ink/70">
           Free, no sign-up. Progress saves on this device.
         </p>
 

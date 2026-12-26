@@ -6,14 +6,16 @@ import { scriptureFreezeFramesPack } from '../src/data/packs/scriptureFreezeFram
 import { scriptureDetectivesPack } from '../src/data/packs/scriptureDetectivesPack';
 import { createPaths, validatePacks } from '../src/data/packs/defineThemePack';
 
+const detectiveClues = scriptureDetectivesPack.categories.flatMap(category => category.challenges);
+
 async function play(page: Page, title: string, path = 'A') {
   const device = page.getByRole('button', { name: /Play on this device/ });
   if (await device.getAttribute('aria-expanded') === 'false') await device.click();
   await page.getByRole('button', { name: title, exact: true }).click();
-  await page.getByRole('button', { name: 'Start the hunt', exact: true }).click();
+  await page.getByRole('button', { name: 'Playing with several teams?', exact: true }).click();
   await page.getByRole('button', { name: new RegExp(`Path ${path}`) }).first().click();
   await page.getByRole('button', { name: `Let's go on Path ${path}` }).click();
-  await page.getByRole('button', { name: `Start the hunt on Path ${path}` }).click();
+  await page.getByRole('button', { name: 'Start the hunt', exact: true }).click();
 }
 
 async function library(page: Page) {
@@ -31,16 +33,19 @@ test('library presents every registered game and opens every detail page on phon
   }
   await expect(page.locator('.gl-card')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('event-first-phone.png'), fullPage: true, animations: 'disabled' });
+  await expect(page.getByText('Discover what they teach about Christ.', { exact: false })).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: /Play on this device/ }).click();
   await expect(page.locator('.gl-card')).toHaveCount(PACKS.length);
+  await expect(page.getByRole('button', { name: PACKS[0].title, exact: true })).toBeInViewport({ ratio: 1 });
   for (const pack of PACKS) {
     const device = page.getByRole('button', { name: /Play on this device/ });
     if (await device.getAttribute('aria-expanded') === 'false') await device.click();
     await page.getByRole('button', { name: pack.title, exact: true }).click();
     await expect(page.getByText(pack.blurb, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'All games', exact: true }).click();
+    // Back from a game's page, the games are still open and in view.
+    await expect(page.locator('.gl-card').first()).toBeInViewport();
   }
-  await page.getByRole('button', { name: /Play on this device/ }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('chooser-phone.png'), fullPage: true, animations: 'disabled' });
   await page.setViewportSize({ width: 1280, height: 1000 });
@@ -66,24 +71,24 @@ test('Christmas paths spread teams across six departments and keep each pair of 
 
 test('switching games preserves independent progress, paths, and the viewed clue', async ({ page }) => {
   await page.goto('./');
-  await play(page, 'Christmas', 'B');
+  await play(page, christmasPack.title, 'B');
   await page.getByRole('button', { name: 'Mark as done', exact: true }).click();
   await library(page);
-  await expect(page.getByRole('progressbar', { name: 'Christmas progress' })).toHaveAttribute('aria-valuenow', '1');
+  await expect(page.getByRole('progressbar', { name: 'Christmas Store Hunt progress' })).toHaveAttribute('aria-valuenow', '1');
   await play(page, 'Scripture Detectives', 'D');
   await page.getByRole('button', { name: 'Mark as done', exact: true }).click();
   await page.getByRole('button', { name: 'Next clue', exact: true }).last().click();
   await library(page);
-  await page.getByRole('button', { name: 'Continue Christmas', exact: true }).click();
-  await expect(page.getByLabel('Clue #3', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue Christmas Store Hunt', exact: true }).click();
+  await expect(page.locator('h3')).toHaveText(christmasPack.categories[1].challenges[0].title);
   await expect(page.getByText('Groceries', { exact: true })).toBeVisible();
   await expect(page.getByText('Nailed it!', { exact: true })).toBeVisible();
   await library(page);
   await page.getByRole('button', { name: 'Continue Scripture Detectives', exact: true }).click();
-  await expect(page.getByLabel('Clue #3', { exact: true })).toBeVisible();
+  await expect(page.locator('h3')).toHaveText(detectiveClues[2].title);
   await expect(page.getByText('Nailed it!', { exact: true })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByLabel('Clue #3', { exact: true })).toBeVisible();
+  await expect(page.locator('h3')).toHaveText(detectiveClues[2].title);
 });
 
 test('freeze frame story ideas stay folded until requested and disappear when a team finishes the scene', async ({ page, context }) => {
@@ -129,10 +134,10 @@ test('scripture clues work offline before completion, then reveal discussion; ro
   await expect(page.getByText(first.gospelConnection, { exact: true })).toBeVisible();
   for (const number of [3, 5, 7, 9, 11, 2]) {
     await page.getByRole('button', { name: 'Next clue', exact: true }).last().click();
-    await expect(page.getByLabel(`Clue #${number}`, { exact: true })).toBeVisible();
+    await expect(page.locator('h3')).toHaveText(detectiveClues[number - 1].title);
   }
   await page.reload();
-  await expect(page.getByLabel('Clue #2', { exact: true })).toBeVisible();
+  await expect(page.locator('h3')).toHaveText(detectiveClues[1].title);
 });
 
 test('12 challenge games show correct results, bonus totals, and library results action', async ({ page }) => {
@@ -192,7 +197,7 @@ for (const pack of PACKS.filter(game => game.playMode !== 'choice')) {
       if (index === 0) await page.getByRole('button', { name: 'Undo', exact: true }).click();
       if (index < clues.length - 1) await page.getByRole('button', { name: 'Next clue', exact: true }).click();
     }
-    await page.getByRole('button', { name: 'Next unfinished clue, #1', exact: true }).click();
+    await page.getByRole('button', { name: `Next unfinished clue: ${clues[0].title}`, exact: true }).click();
     const last = page.getByRole('region', { name: 'Last discovery' });
     if (pack.id === 'christmas') {
       await page.locator('input[type=file]').setInputFiles({

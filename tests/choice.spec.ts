@@ -11,7 +11,7 @@ async function start(page: Page) {
   await expect(page.getByText(/Ready for offline hunting/).first()).toBeVisible();
   await click(page, /Play on this device/);
   await click(page, game.title);
-  await click(page, 'Start the hunt');
+  await click(page, 'Add a team name');
   await expect(page.getByText('Pick your path')).toHaveCount(0);
   await page.getByRole('textbox', {name:/Team name/}).fill('The Carolers');
   await click(page,'How to play');
@@ -98,7 +98,6 @@ test('choice game works offline, resumes, finishes with optional photos and stil
   await openMoreOptions(page);
   await page.getByRole('menuitem',{name:'Start over'}).click();
   await click(page,/^Reset progress/);
-  await click(page,'How to play');
   await click(page,'Choose activities');
   await expect(page.getByText('0 of 5 categories explored')).toBeVisible();
 });

@@ -4,7 +4,7 @@ Changes on top of the Sticker Quest system. The identity is unchanged; this pass
 
 ## Rules of the system (new)
 - **Hard shadow means "press me".** `.sticker-card` (with shadow) is for things that respond to a tap: path cards, accordion headers, game picker. `.flat-card` (outline only) is for information: rules, the play-screen card, Next up.
-- **One hero action per screen.** Play screen: the big green camera. "Mark as done" is a quiet white fallback. Checklist: the single green "Resume hunt" in the Next up card (the sticky header shows progress instead).
+- **One hero action per screen.** Play screen: the big green camera, then a big green "Next clue" once the clue is done. "Mark as done" and "Add another photo" are quiet links under it, always in the bottom bar. Checklist: the single green "Resume hunt" in the Next up card (the sticky header shows progress instead).
 - **Accent headline treatment (`text-sticker-sun`) only on the hero title** (and the bonus-unlock celebration). Section headings are plain ink.
 - **No tracked all-caps labels.** Sentence case, normal tracking.
 - **Text on candy colors uses `readableTextOn(hex)`** (src/lib/theme.ts): ink or white, whichever contrasts better. White on amber/sky/leaf is about 2:1.
@@ -28,3 +28,11 @@ Changes on top of the Sticker Quest system. The identity is unchanged; this pass
 
 ## Green controls
 - Green (`btn-go`) buttons and green selection/completion badges use dark ink text and icons for stronger contrast. Disabled buttons keep their separate muted ink treatment.
+
+## First-time players and leaders
+- Home explains the game in one line. Opening "Play on this device" scrolls to the games.
+- One team never chooses a path. "Playing with several teams?" is the optional setup.
+- The clue screen shows one count ("3 of 12 found"). Clue numbers belong to the checklist and leader view.
+- Joining: "Join & start hunt" is pinned; sharing details sit behind "What your leader sees".
+- Finish: photos, then one discussion question. Sending is mentioned only when the team has something to do.
+- Leader page follows the event: invite code, then progress, then Present. Empty statistics are never shown.

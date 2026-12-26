@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import { zip } from 'fflate';
-import { Copy, Crown, FolderDown, KeyRound, Loader2, Lock, LockOpen, Pencil, Play, QrCode, RefreshCw, Settings2, Share2, Trash2, X } from 'lucide-react';
+import { Copy, Crown, Eye, FolderDown, KeyRound, Loader2, Lock, LockOpen, Pencil, Maximize2, Play, QrCode, RefreshCw, Settings2, Share2, Trash2, X } from 'lucide-react';
 import { getPackById } from '@/data/packs';
 import { deleteReview, getSavedAccess, openReview, openReviewHome, reviewLink, setReviewClosed, type EventAccess, type ReviewSnapshot } from '@/lib/sharedReview';
 import { copyText, describeError, downloadBlob, formatExpiry, loadReviewPhoto, notify, packClues, relativeTime, slug } from './common';
@@ -10,6 +10,7 @@ import { LeaderDashboard } from './LeaderDashboard';
 import { EventSettingsDialog } from './EventSettingsDialog';
 import { describeTeamNaming } from './teamNamingText';
 import { AutoSendSummary } from './PhotoAutoSendControl';
+import { huntGoals, reachedGoals } from '@/lib/huntGoals';
 import { DEFAULT_TEAM_NAMING } from '@/lib/teamNaming';
 import { Notice, PackBadge, QrImage } from './ui';
 
@@ -38,21 +39,35 @@ export function LeaderView({ access, showInvite, onResumeTeam, snapshot, setSnap
   const invite: EventAccess | null = snapshot.joinToken ? { eventId: event.id, token: snapshot.joinToken, role: 'join' } : null;
   const joinLink = invite && reviewLink(invite);
   const teamAccess = getSavedAccess(event.id, 'team');
+  // The page follows the event: invite teams, watch them play, then present.
+  const hasTeams = snapshot.teams.length > 0;
+  const goals = huntGoals(pack);
+  const allFinished = hasTeams && snapshot.teams.every(team => reachedGoals(goals, team.progress?.completedChallengeIds ?? []).size >= goals.length);
+  const readyToPresent = allFinished && (snapshot.photos.length > 0 || pack.playMode === 'choice');
+  const [previewing, setPreviewing] = useState(false);
+  const [presenting, setPresenting] = useState(false);
+  // Stays as the leader left it: a team joining must not fold the code away while others are scanning.
+  const [inviteOpen, setInviteOpen] = useState(!hasTeams);
   const full = snapshot.teams.length >= event.maxTeams;
   const canJoin = invite && !event.closed && !full;
+  const [bigQr, setBigQr] = useState(showInvite);
   const playButton = (teamAccess || canJoin) && (
     <button type="button" onClick={() => {
       if (teamAccess) onResumeTeam(teamAccess);
       else if (invite) openReview(invite);
-    }} className="btn-3d btn-go mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 font-display text-lg tracking-wide text-ink">
+    }} className={`btn-3d ${bigQr || (hasTeams && !readyToPresent) ? 'btn-go' : 'btn-white'} mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 font-display text-lg tracking-wide text-ink`}>
       <Play className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
       {teamAccess ? 'Resume my hunt' : 'Play as a team'}
     </button>
   );
+  // Until a team joins, the invite code comes first and this waits below it.
+  const playArea = !bigQr && playButton && <div className="text-center">
+    {playButton}
+    <p className="mt-2 text-sm font-semibold text-ink/75">Switch back anytime from Menu → Leader dashboard.</p>
+  </div>;
   const inviteHelp = event.closed ? 'Uploads are closed, so new teams can’t join.'
     : full ? 'All team spots are taken.' : 'Scan once per team. Use the same phone for the whole hunt.';
   const leaderLink = reviewLink(access);
-  const [bigQr, setBigQr] = useState(showInvite);
   useEffect(() => {
     // Opening the invite is a one-time action in the creation wizard.
     if (showInvite) history.replaceState(history.state, '', leaderLink);
@@ -141,7 +156,7 @@ export function LeaderView({ access, showInvite, onResumeTeam, snapshot, setSnap
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:items-start">
+    <div className={hasTeams || previewing ? 'grid gap-6 lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:items-start' : 'mx-auto max-w-xl'}>
       <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
         {/* Event */}
         <div className="sticker-card overflow-hidden">
@@ -163,27 +178,26 @@ export function LeaderView({ access, showInvite, onResumeTeam, snapshot, setSnap
               <PackBadge pack={pack} size="sm" />
               <div className="min-w-0 text-sm font-semibold">
                 <p className="font-extrabold">{pack.title}</p>
-                <p className="text-ink/70">Save shared photos before this event ends {formatExpiry(event.expiresAt)}.</p>
-                <button type="button" onClick={() => void downloadAll()} disabled={!snapshot.photos.length || Boolean(zipState)} className="btn-3d btn-white mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-2xl px-4 text-sm font-extrabold text-ink">
+                <p className="text-ink/70">{snapshot.photos.length ? 'Save shared photos before this event ends' : 'Ends'} {formatExpiry(event.expiresAt)}.</p>
+                {snapshot.photos.length > 0 && <button type="button" onClick={() => void downloadAll()} disabled={Boolean(zipState)} className="btn-3d btn-white mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-2xl px-4 text-sm font-extrabold text-ink">
                   {zipState ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={3} aria-hidden="true" /> : <FolderDown className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />}
                   {zipState ? `Preparing ${zipState.done} of ${zipState.total}…` : `Download ZIP (${snapshot.photos.length})`}
-                </button>
+                </button>}
               </div>
             </div>
-            {!bigQr && playButton && <div className="text-center">
-              {playButton}
-              <p className="mt-2 text-sm font-semibold text-ink/75">Switch back anytime from Menu → Leader dashboard.</p>
+            {readyToPresent && <div className="mt-4 text-center">
+              <p className="font-display text-xl">Every team is done!</p>
+              <button type="button" onClick={() => setPresenting(true)} className="btn-3d btn-go mt-2 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl px-5 font-display text-xl text-ink">
+                <Maximize2 className="h-5 w-5" strokeWidth={3} aria-hidden="true" /> {pack.playMode === 'choice' ? 'Present team stories' : 'Present photos'}
+              </button>
             </div>}
+            {hasTeams && playArea}
           </div>
-          <div className="grid grid-cols-2 divide-x-2 divide-ink/10 text-center">
-            <div className="p-3"><p className="font-display text-3xl leading-none">{snapshot.teams.length}</p><p className="mt-1 text-xs font-extrabold uppercase tracking-wide text-ink/65">{snapshot.teams.length === 1 ? 'Team' : 'Teams'}</p></div>
-            <div className="p-3"><p className="font-display text-3xl leading-none">{snapshot.photos.length}</p><p className="mt-1 text-xs font-extrabold uppercase tracking-wide text-ink/65">Photos</p></div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink/10 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`inline-flex items-center gap-1 rounded-full border-2 border-ink px-2 py-0.5 text-xs font-extrabold ${event.closed ? 'bg-coral-soft' : 'bg-go-soft'}`}>
                 {event.closed ? <Lock className="h-3 w-3" strokeWidth={3} aria-hidden="true" /> : <LockOpen className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
-                {event.closed ? 'Uploads closed' : 'Open for uploads'}
+                {event.closed ? 'Uploads closed' : hasTeams ? 'Open for uploads' : 'Waiting for teams'}
               </span>
               {event.closed && <button type="button" onClick={() => void toggleClosed()} disabled={toggling}
                 className="btn-3d btn-white inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-extrabold">
@@ -201,30 +215,23 @@ export function LeaderView({ access, showInvite, onResumeTeam, snapshot, setSnap
               {event.closed && waiting ? 'Reopen uploads to receive them.' : 'Check team progress ↓'}
             </button>
           )}
-          {capacity && (
-            <div className="border-t-2 border-ink/10 px-3 py-2 text-sm font-semibold">
-              <div className="flex flex-wrap justify-between gap-x-3">
-                <span>Event storage</span>
-                <span>{freeSize} MiB free of {capacity.maxBytes / (1024 * 1024)}</span>
-              </div>
-              <progress className="block h-2 w-full accent-ink" aria-label="Event storage used" max={capacity.maxBytes} value={capacity.usedBytes} />
-              <p className="mt-1 text-xs text-ink/70">{capacity.maxPhotos - capacity.usedPhotos} of {capacity.maxPhotos} photo spaces available</p>
-              {nearlyFull && <p className="mt-2 rounded-xl bg-sun-soft p-2 text-sm font-bold">{capacity.usedPhotos >= capacity.maxPhotos || capacity.usedBytes >= capacity.maxBytes ? 'This event is full.' : 'This event is nearly full.'} Download the ZIP, then remove any shared photos you have saved to make room.</p>}
-            </div>
-          )}
-          <div className="grid grid-cols-2 divide-x-2 divide-ink/10 border-t-2 border-ink/10 bg-go-soft lg:hidden">
+          {nearlyFull && <p className="border-t-2 border-ink/10 bg-sun-soft px-3 py-2 text-sm font-bold">{capacity.usedPhotos >= capacity.maxPhotos || capacity.usedBytes >= capacity.maxBytes ? 'This event is full.' : 'This event is nearly full.'} Download the ZIP, then remove any shared photos you have saved to make room.</p>}
+          {hasTeams && <div className="grid grid-cols-2 divide-x-2 divide-ink/10 border-t-2 border-ink/10 bg-go-soft lg:hidden">
             <button type="button" onClick={() => jumpTo('sr-progress')} className="min-h-12 px-3 font-extrabold text-ink">Team progress ↓</button>
             <button type="button" onClick={() => jumpTo('sr-compare')} className="min-h-12 px-3 font-extrabold text-ink">{pack.playMode === 'choice' ? 'Team stories ↓' : 'Compare photos ↓'}</button>
-          </div>
+          </div>}
         </div>
         {refreshError && <Notice tone="offline">{refreshError}</Notice>}
 
         {/* Invite */}
-        <div className="sticker-card p-4">
-          <h2 className="font-display text-2xl">Invite teams</h2>
+        <details open={inviteOpen} onToggle={e => setInviteOpen(e.currentTarget.open)} className="sr-details sticker-card overflow-hidden">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 py-2">
+            <h2 className="font-display text-2xl">{hasTeams ? 'Invite another team' : 'Invite teams'}</h2>
+          </summary>
+          <div className="px-4 pb-4">
           {joinLink ? (
             <>
-              <button type="button" onClick={() => setBigQr(true)} className={`relative mt-3 block w-full rounded-2xl border-2 border-ink bg-cream p-3 ${event.closed ? 'opacity-40' : ''}`} aria-label="Show invite QR code full screen">
+              <button type="button" onClick={() => setBigQr(true)} className={`relative mt-1 block w-full rounded-2xl border-2 border-ink bg-cream p-3 ${event.closed ? 'opacity-40' : ''}`} aria-label="Show invite QR code full screen">
                 <QrImage value={joinLink} label={`QR code to join ${event.title}`} className="mx-auto aspect-square w-full max-w-[240px]" />
               </button>
               <p className="mt-2 text-center text-sm font-semibold text-ink/70">
@@ -249,7 +256,8 @@ export function LeaderView({ access, showInvite, onResumeTeam, snapshot, setSnap
           ) : (
             <p className="mt-2 text-sm font-semibold text-ink/70">The invite link isn’t available. Refresh to try again.</p>
           )}
-        </div>
+          </div>
+        </details>
 
         {/* Leader tools */}
         <details className="sr-details flat-card overflow-hidden">
@@ -280,15 +288,24 @@ export function LeaderView({ access, showInvite, onResumeTeam, snapshot, setSnap
                 Close uploads
               </button>
             </div>}
+            {capacity && <div>
+              <h3 className="font-extrabold">Event storage</h3>
+              <p className="mt-1 text-sm font-semibold text-ink/70">{freeSize} MiB free of {capacity.maxBytes / (1024 * 1024)}. Room for {capacity.maxPhotos - capacity.usedPhotos} more photos.</p>
+              <progress className="mt-1 block h-2 w-full accent-ink" aria-label="Event storage used" max={capacity.maxBytes} value={capacity.usedBytes} />
+            </div>}
             <DeleteEvent access={access} title={event.title} photoCount={snapshot.photos.length} teamCount={snapshot.teams.length} />
           </div>
         </details>
+        {!hasTeams && playArea}
+        {!hasTeams && !previewing && pack.playMode !== 'choice' && <button type="button" onClick={() => setPreviewing(true)} className="mx-auto inline-flex min-h-11 items-center gap-2 px-3 font-extrabold underline underline-offset-4">
+          <Eye className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" /> Preview the clues
+        </button>}
       </aside>
 
-      <div className="flex min-w-0 flex-col gap-8">
-        <LeaderDashboard snapshot={snapshot} pack={pack} now={now} />
-        <CompareClues access={access} snapshot={snapshot} pack={pack} onPhotoDeleted={() => void refresh()} />
-      </div>
+      {(hasTeams || previewing) && <div className="flex min-w-0 flex-col gap-8">
+        {hasTeams && <LeaderDashboard snapshot={snapshot} pack={pack} now={now} />}
+        <CompareClues access={access} snapshot={snapshot} pack={pack} presenting={presenting} setPresenting={setPresenting} onPhotoDeleted={() => void refresh()} />
+      </div>}
 
       {editing && (
         <EventSettingsDialog
@@ -300,7 +317,7 @@ export function LeaderView({ access, showInvite, onResumeTeam, snapshot, setSnap
           refresh={refresh}
         />
       )}
-      {bigQr && joinLink && <BigQr inviteHelp={inviteHelp} playButton={playButton} count={snapshot.teams.length} stale={Boolean(refreshError)} closed={event.closed} link={joinLink} title={event.title} gameTitle={pack.title} onClose={() => setBigQr(false)} />}
+      {bigQr && joinLink && <BigQr inviteHelp={inviteHelp} playButton={playButton} count={snapshot.teams.length} stale={Boolean(refreshError)} closed={event.closed} link={joinLink} title={event.title} gameTitle={pack.title} onClose={() => { setBigQr(false); if (hasTeams) setInviteOpen(false); }} />}
     </div>
   );
 }
